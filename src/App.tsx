@@ -45,7 +45,7 @@ export default function App() {
    const [{data:j,error:je},{data:s,error:se},{data:e,error:ee}]=await Promise.all([
     supabase.from("wash_jobs").select("id,job_number,status,price,created_at,started_at,completed_at,handed_over_at,attendant_employee_id,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity,line_total)").eq("business_id",m.business_id).eq("branch_id",chosen.id).order("created_at",{ascending:false}).limit(100),
     supabase.from("services").select("id,name,category,default_price,allow_price_override,is_active").eq("business_id",m.business_id).eq("is_active",true).order("sort_order"),
-    supabase.from("employees").select("id,full_name,employee_no,profile_id,employment_status").eq("business_id",m.business_id).eq("branch_id",chosen.id).eq("employment_status","active").order("full_name")
+    supabase.from("employees").select("id,full_name,employee_no,phone,profile_id,employment_status").eq("business_id",m.business_id).eq("branch_id",chosen.id).eq("employment_status","active").order("full_name")
    ]);
    if(je) throw je;if(se) throw se;if(ee && m.role!=="attendant") throw ee;
    setJobs((j||[]) as unknown as Job[]);setServices((s||[]) as Service[]);setEmployees((e||[]) as Employee[]);
