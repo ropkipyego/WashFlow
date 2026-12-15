@@ -8,12 +8,11 @@ Deno.serve(async (req) => {
   try {
     const expected = Deno.env.get("DARAJA_CALLBACK_TOKEN") ?? "";
     const received = new URL(req.url).searchParams.get("token") ?? "";
-    if (!expected || received.length !== expected.length || !crypto.subtle.timingSafeEqual) {
-      // Deno runtimes without timingSafeEqual still perform a strict equality check below.
-      if (!expected || received !== expected) return json({ ResultCode: 1, ResultDesc: "Unauthorized callback" }, 401);
-    } else if (!crypto.subtle.timingSafeEqual(new TextEncoder().encode(received), new TextEncoder().encode(expected))) {
-      return json({ ResultCode: 1, ResultDesc: "Unauthorized callback" }, 401);
+    let mismatch = expected.length ^ received.length;
+    for (let i = 0; i < Math.max(expected.length, received.length); i++) {
+      mismatch |= (expected.charCodeAt(i) || 0) ^ (received.charCodeAt(i) || 0);
     }
+    if (!expected || mismatch !== 0) return json({ ResultCode: 1, ResultDesc: "Unauthorized callback" }, 401);
 
     const payload = await req.json();
     const callback = payload?.Body?.stkCallback;
