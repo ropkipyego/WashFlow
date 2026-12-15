@@ -26,9 +26,10 @@ Multi-branch car wash operations platform for Kenya. Currency: KES.
 This is an actively developed V2 foundation, not yet production-ready. The following remain to be implemented and tested before live use:
 - Full branch-to-branch user assignment and audited reassignment UI.
 - Payment reconciliation and trusted M-Pesa Daraja callback.
-- Attendance, inventory, expense and management reports UI.
+- Inventory item register, stock movements, branch attendance register, expense recording and branch reporting UI.
 - Offline IndexedDB queue and conflict-safe synchronization.
 - Automated unit, RLS, integration and browser end-to-end tests.
+- Quick-access PIN login (separate from staff account passwords) and its rate limiting/security review.
 - Production onboarding and operational security review.
 
 Do not use for live financial transactions until these items are complete and tested.
