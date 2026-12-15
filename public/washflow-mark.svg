@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 96 96" role="img" aria-labelledby="title">
+<title>WashFlow</title>
+<defs><linearGradient id="g" x1="14" y1="10" x2="82" y2="88" gradientUnits="userSpaceOnUse"><stop stop-color="#D7FF9A"/><stop offset="1" stop-color="#A5E85E"/></linearGradient></defs>
+<rect x="3" y="3" width="90" height="90" rx="27" fill="#153B32"/>
+<path d="M48 15c-8 13-22 27-22 43a22 22 0 0 0 44 0c0-16-14-30-22-43Z" fill="url(#g)"/>
+<path d="M34 58h28l5 8H29l5-8Z" fill="#153B32"/>
+<path d="M38 48h20l7 10H31l7-10Z" fill="#153B32"/>
+<circle cx="38" cy="68" r="4" fill="#153B32"/><circle cx="58" cy="68" r="4" fill="#153B32"/>
+<path d="M39 43c2-3 4-5 9-5s7 2 9 5" fill="none" stroke="#153B32" stroke-width="3" stroke-linecap="round"/>
+</svg>
