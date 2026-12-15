@@ -5,7 +5,7 @@ import { Activity, Bell, CarFront, Check, ChevronDown, CircleDollarSign, Clipboa
 type Role = "owner" | "admin" | "cashier" | "attendant";
 type Branch = { id: string; name: string; code: string };
 type Service = { id: string; name: string; category: string; default_price: number; allow_price_override: boolean; is_active: boolean };
-type Job = { id: string; job_number: number; status: string; price: number; created_at: string; started_at?: string; completed_at?: string; handed_over_at?: string; attendant_employee_id?: string; vehicles?: { registration: string; make_model: string; vehicle_type: string }; wash_job_items?: { service_name: string; quantity: number; line_total: number }[] };
+type Job = { id: string; job_number: number; status: string; price: number; created_at: string; started_at?: string; completed_at?: string; handed_over_at?: string; attendant_employee_id?: string; vehicles?: { registration: string; make_model: string; vehicle_type: string } | { registration: string; make_model: string; vehicle_type: string }[] | null; wash_job_items?: { service_name: string; quantity: number; line_total: number }[] };
 type Employee = { id: string; full_name: string; employee_no: string; profile_id: string | null; employment_status: string };
 type Membership = { business_id: string; role: Role; businesses: { name: string; currency: string } };
 const money = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(n || 0);
@@ -46,14 +46,14 @@ export default function App() {
     supabase.from("employees").select("id,full_name,employee_no,profile_id,employment_status").eq("business_id",m.business_id).eq("branch_id",chosen.id).eq("employment_status","active").order("full_name")
    ]);
    if(je) throw je;if(se) throw se;if(ee && m.role!=="attendant") throw ee;
-   setJobs((j||[]) as Job[]);setServices((s||[]) as Service[]);setEmployees((e||[]) as Employee[]);
+   setJobs((j||[]) as unknown as Job[]);setServices((s||[]) as Service[]);setEmployees((e||[]) as Employee[]);
   } catch(e:any){setError(e.message||"Could not load your workspace.");}
   finally{setBusy(false);}
  },[user,branch?.id]);
  useEffect(()=>{supabase.auth.getSession().then(({data})=>{setSession(data.session);setLoading(false)});const {data:{subscription}}=supabase.auth.onAuthStateChange((_event,s)=>setSession(s));return()=>subscription.unsubscribe();},[]);
  useEffect(()=>{if(session?.user) loadWorkspace();else{setBusiness(null);setBranch(null);setJobs([]);setServices([]);setEmployees([])}},[session?.user?.id,loadWorkspace]);
 
- const visibleJobs=useMemo(()=>jobs.filter(j=>{const v=j.vehicles;return [String(j.job_number),v?.registration||"",v?.make_model||"",...(j.wash_job_items||[]).map(i=>i.service_name)].join(" ").toLowerCase().includes(query.toLowerCase())}),[jobs,query]);
+ const visibleJobs=useMemo(()=>jobs.filter(j=>{const v=Array.isArray(j.vehicles)?j.vehicles[0]:j.vehicles;return [String(j.job_number),v?.registration||"",v?.make_model||"",...(j.wash_job_items||[]).map(i=>i.service_name)].join(" ").toLowerCase().includes(query.toLowerCase())}),[jobs,query]);
  const total=Object.entries(selected).reduce((sum,[id,qty])=>sum+Number(overrides[id]??services.find(s=>s.id===id)?.default_price??0)*qty,0);
  const counts={active:jobs.filter(j=>!["closed","cancelled"].includes(j.status)).length,washing:jobs.filter(j=>j.status==="washing").length,ready:jobs.filter(j=>j.status==="ready").length,closed:jobs.filter(j=>j.status==="closed").length};
  const run=async(fn:()=>Promise<any>,success:string)=>{setBusy(true);setError("");setNotice("");try{await fn();setNotice(success);await loadWorkspace()}catch(e:any){setError(e.message||"Action failed")}finally{setBusy(false)}};
@@ -89,5 +89,5 @@ export default function App() {
 
 function JobTable({jobs,role,onAction,onPay,busy}:{jobs:Job[];role:Role;onAction:(j:Job,a:string)=>void;onPay:(j:Job)=>void;busy:boolean}){
  if(!jobs.length)return <div className="empty-state">No jobs found for this view.</div>;
- return <div className="table-wrap"><table><thead><tr><th>VEHICLE / JOB</th><th>SERVICES</th><th>AMOUNT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td><b>{j.vehicles?.registration||"Vehicle"}</b><small>#{j.job_number} · {j.vehicles?.make_model||"—"}</small></td><td>{(j.wash_job_items||[]).map(i=>i.service_name).join(", ")||"—"}</td><td className="money">{money(Number(j.price))}</td><td><span className={"status "+j.status}>{statusLabel[j.status]||j.status}</span></td><td>{role==="attendant"?(j.status==="assigned"||j.status==="queued"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"start")}>Start</button>:j.status==="washing"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"complete")}>Complete</button>:<span className="muted">—</span>):j.status==="ready"? <><button className="small-action" onClick={()=>onPay(j)}>Payment</button> <button className="small-action" disabled={busy} onClick={()=>onAction(j,"handover")}>Handover</button></>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div>;
+ return <div className="table-wrap"><table><thead><tr><th>VEHICLE / JOB</th><th>SERVICES</th><th>AMOUNT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{jobs.map(j=><tr key={j.id}><td><b>{(Array.isArray(j.vehicles)?j.vehicles[0]:j.vehicles)?.registration||"Vehicle"}</b><small>#{j.job_number} · {(Array.isArray(j.vehicles)?j.vehicles[0]:j.vehicles)?.make_model||"—"}</small></td><td>{(j.wash_job_items||[]).map(i=>i.service_name).join(", ")||"—"}</td><td className="money">{money(Number(j.price))}</td><td><span className={"status "+j.status}>{statusLabel[j.status]||j.status}</span></td><td>{role==="attendant"?(j.status==="assigned"||j.status==="queued"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"start")}>Start</button>:j.status==="washing"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"complete")}>Complete</button>:<span className="muted">—</span>):j.status==="ready"? <><button className="small-action" onClick={()=>onPay(j)}>Payment</button> <button className="small-action" disabled={busy} onClick={()=>onAction(j,"handover")}>Handover</button></>:<span className="muted">—</span>}</td></tr>)}</tbody></table></div>;
 }
