@@ -28,3 +28,6 @@
 .service-controls{display:flex!important;flex-direction:row;gap:6px;margin-top:7px}.service-controls input{width:74px;height:29px;padding:0 7px;font-size:10px;border:1px solid #dce7df;border-radius:6px}
 
 .staff-form{display:flex;align-items:end;gap:10px;flex-wrap:wrap;padding:18px;border-bottom:1px solid #edf1ee}.staff-form label{display:grid;gap:6px;font-size:10px;color:#64766d;flex:1;min-width:145px}.staff-form input,.staff-form select{height:38px;border:1px solid #dfe8e1;border-radius:8px;padding:0 10px;font:11px 'DM Sans'}.branch-list{display:flex;gap:8px;flex-wrap:wrap;padding:14px 18px}.branch-list span{border:1px solid #e4ece5;border-radius:20px;padding:7px 11px;font-size:10px;color:#395d49}.branch-list small{color:#8b9b90;margin-left:6px}
+
+.ops-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:16px;align-items:start}.ops-grid>.panel:last-child{grid-column:1/-1}.staff-form.vertical{display:grid;grid-template-columns:1fr;padding:18px}.staff-form.vertical label{min-width:0}.ops-grid .panel{min-width:0}.ops-grid .table-wrap{max-height:360px;overflow:auto}.ops-grid .metrics{margin:18px}.ops-grid .panel-head strong{font:800 17px Manrope;color:#244a38}
+@media(max-width:900px){.ops-grid{grid-template-columns:1fr}.ops-grid>.panel:last-child{grid-column:auto}}
