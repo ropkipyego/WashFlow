@@ -24,7 +24,7 @@ Deno.serve(async (req) => {
     const secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
     const admin = createClient(supabaseUrl, secretKey, { auth: { persistSession: false } });
     const { data: payment, error: findError } = await admin.from("payments")
-      .select("id,business_id,branch_id,status,job_id")
+      .select("id,business_id,branch_id,status,job_id,created_by")
       .eq("checkout_request_id", callback.CheckoutRequestID).maybeSingle();
     if (findError) throw findError;
     if (!payment) {
@@ -50,7 +50,7 @@ Deno.serve(async (req) => {
 
     await admin.from("audit_logs").insert({
       business_id: payment.business_id, branch_id: payment.branch_id,
-      actor_id: null, action: succeeded ? "mpesa_payment_confirmed" : "mpesa_payment_failed",
+      actor_id: payment.created_by, action: succeeded ? "mpesa_payment_confirmed" : "mpesa_payment_failed",
       entity_type: "payment", entity_id: payment.id,
       after_data: { result_code: Number(callback.ResultCode), receipt, checkout_request_id: callback.CheckoutRequestID, result_description: resultDescription },
     });
