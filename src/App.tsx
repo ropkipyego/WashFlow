@@ -6,7 +6,7 @@ type Role = "owner" | "admin" | "cashier" | "attendant";
 type Branch = { id: string; name: string; code: string };
 type Service = { id: string; name: string; category: string; default_price: number; allow_price_override: boolean; is_active: boolean };
 type Job = { id: string; job_number: number; status: string; price: number; created_at: string; started_at?: string; completed_at?: string; handed_over_at?: string; attendant_employee_id?: string; vehicles?: { registration: string; make_model: string; vehicle_type: string } | { registration: string; make_model: string; vehicle_type: string }[] | null; wash_job_items?: { service_name: string; quantity: number; line_total: number }[] };
-type Employee = { id: string; full_name: string; employee_no: string; profile_id: string | null; employment_status: string };
+type Employee = { id: string; full_name: string; employee_no: string; phone?: string | null; profile_id: string | null; employment_status: string };
 type Membership = { business_id: string; role: Role; businesses: { name: string; currency: string } };
 const money = (n: number) => new Intl.NumberFormat("en-KE", { style: "currency", currency: "KES", maximumFractionDigits: 0 }).format(n || 0);
 const statusLabel: Record<string,string> = { queued:"Queued", assigned:"Assigned", washing:"Washing", ready:"Ready for handover", closed:"Closed", on_hold:"On hold", cancelled:"Cancelled" };
