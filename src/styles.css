@@ -31,3 +31,7 @@
 
 .ops-grid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(280px,.7fr);gap:16px;align-items:start}.ops-grid>.panel:last-child{grid-column:1/-1}.staff-form.vertical{display:grid;grid-template-columns:1fr;padding:18px}.staff-form.vertical label{min-width:0}.ops-grid .panel{min-width:0}.ops-grid .table-wrap{max-height:360px;overflow:auto}.ops-grid .metrics{margin:18px}.ops-grid .panel-head strong{font:800 17px Manrope;color:#244a38}
 @media(max-width:900px){.ops-grid{grid-template-columns:1fr}.ops-grid>.panel:last-child{grid-column:auto}}
+
+
+/* WashFlow brand assets */
+.brand-icon{overflow:hidden;padding:0;background:#153b32}.brand-icon img{width:100%;height:100%;display:block}.brand-mark{overflow:hidden;padding:0;background:#153b32}.brand-mark img{width:100%;height:100%;display:block}.brand b{letter-spacing:-.5px}
