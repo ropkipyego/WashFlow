@@ -107,7 +107,7 @@ Deno.serve(async (req) => {
         PhoneNumber: phone,
         CallBackURL: callbackUrl,
         AccountReference: `WF${payment.id.replace(/-/g, "").slice(0, 10)}`,
-        TransactionDesc: "WashFlow car wash",
+        TransactionDesc: "WashFlow Wash",
       }),
     });
     const stkData = await stkResponse.json();
