@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 
-type Role = "owner"|"admin"|"cashier"|"attendant";
+type Role = "owner"|"admin"|"attendant";
 type Employee = { id:string; full_name:string; employee_no:string; profile_id:string|null };
 type Props = { tab:string; businessId:string; branchId:string; role:Role; userId:string; employees:Employee[] };
 type Item = { id:string; name:string; unit:string; reorder_level:number };
