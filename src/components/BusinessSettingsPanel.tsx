@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Printer, Save, Building2 } from "lucide-react";
 import { supabase } from "../lib/supabase";
 
@@ -12,7 +12,7 @@ export default function BusinessSettingsPanel({businessId,businessName,userId,ro
  const editable=role==="owner"||role==="admin";
  useEffect(()=>{let alive=true;setLoading(true);supabase.from("business_settings").select("company_name,phone,email,address,kra_pin,logo_url,receipt_prefix,receipt_footer").eq("business_id",businessId).maybeSingle().then(({data,error})=>{if(!alive)return;if(error){if(error.code==="42P01"||error.message?.includes("business_settings"))setMissingTable(true);else setError(error.message);}else if(data)setForm({...defaults(businessName),...data});setLoading(false);});return()=>{alive=false}},[businessId,businessName]);
  const update=(key:keyof Settings,value:string)=>setForm(old=>({...old,[key]:value}));
- const save=async(e:React.FormEvent)=>{e.preventDefault();setSaving(true);setError("");setMessage("");const {error}=await supabase.from("business_settings").upsert({business_id:businessId,...form,updated_at:new Date().toISOString(),updated_by:userId},{onConflict:"business_id"});if(error)setError(error.message);else setMessage("Company details and receipt settings saved.");setSaving(false);};
+ const save=async(e:FormEvent)=>{e.preventDefault();setSaving(true);setError("");setMessage("");const {error}=await supabase.from("business_settings").upsert({business_id:businessId,...form,updated_at:new Date().toISOString(),updated_by:userId},{onConflict:"business_id"});if(error)setError(error.message);else setMessage("Company details and receipt settings saved.");setSaving(false);};
  const print=()=>window.print();
  return <div className="settings-workspace">
   <section className="panel company-settings-panel">
