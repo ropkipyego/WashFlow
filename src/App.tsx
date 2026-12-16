@@ -167,8 +167,8 @@ function JobTable({jobs,role,onAction,onPay,onReceipt,onAssign,busy}:{jobs:Job[]
 }
 
 function ReceiptPrint({job,businessId,businessName,onClose}:{job:Job;businessId:string;businessName:string;onClose:()=>void}){
- const [settings,setSettings]=useState<any>({company_name:businessName,receipt_prefix:"WF",receipt_footer:"Thank you for choosing us. We appreciate your business."});
- useEffect(()=>{let alive=true;supabase.from("business_settings").select("company_name,phone,email,address,kra_pin,receipt_prefix,receipt_footer").eq("business_id",businessId).maybeSingle().then(({data})=>{if(alive&&data)setSettings((old:any)=>({...old,...data}));});return()=>{alive=false}},[businessId]);
+ const [settings,setSettings]=useState<any>({company_name:businessName,logo_url:"",receipt_prefix:"WF",receipt_footer:"Thank you for choosing us. We appreciate your business."});
+ useEffect(()=>{let alive=true;supabase.from("business_settings").select("company_name,phone,email,address,kra_pin,logo_url,receipt_prefix,receipt_footer").eq("business_id",businessId).maybeSingle().then(({data})=>{if(alive&&data)setSettings((old:any)=>({...old,...data}));});return()=>{alive=false}},[businessId]);
  const vehicle=Array.isArray(job.vehicles)?job.vehicles[0]:job.vehicles;
  const confirmed=(job.payments||[]).filter(p=>p.status==="confirmed");
  const totalPaid=confirmed.reduce((n,p)=>n+Number(p.amount||0),0);
