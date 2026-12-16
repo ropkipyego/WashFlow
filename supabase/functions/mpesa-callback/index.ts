@@ -3,6 +3,14 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json" },
 });
+const darajaTimestamp = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}${values.month}${values.day}${values.hour}${values.minute}${values.second}`;
+};
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ResultCode: 1, ResultDesc: "Method not allowed" }, 405);
   try {
@@ -53,7 +61,7 @@ Deno.serve(async (req) => {
       const tokenData = await tokenResponse.json();
       if (!tokenResponse.ok || !tokenData.access_token) throw new Error(tokenData.errorMessage ?? "Could not authenticate for STK verification.");
 
-      const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+      const timestamp = darajaTimestamp();
       const password = btoa(`${shortcode}${passkey}${timestamp}`);
       const queryResponse = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
         method: "POST",
