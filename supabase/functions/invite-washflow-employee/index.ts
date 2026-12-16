@@ -16,7 +16,7 @@ Deno.serve(async (req: Request) => {
   try {
     const url = Deno.env.get("SUPABASE_URL")!;
     const serviceKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!;
-    const token = req.headers.get("Authorization")?.replace(/^Bearer\\s+/i, "");
+    const token = req.headers.get("Authorization")?.replace(/^Bearer\s+/i, "");
     if (!token) return reply({ error: "Authentication required" }, 401);
     const admin = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     const { data: authData, error: authError } = await admin.auth.getUser(token);
@@ -26,7 +26,7 @@ Deno.serve(async (req: Request) => {
     const business_id = String(body.business_id ?? "");
     const employee_id = String(body.employee_id ?? "");
     const email = String(body.email ?? "").trim().toLowerCase();
-    if (!business_id || !employee_id || !email || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+    if (!business_id || !employee_id || !email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       return reply({ error: "Select an employee and enter a valid email address." }, 400);
     }
     const { data: membership, error: membershipError } = await admin.from("business_memberships")
@@ -48,7 +48,9 @@ Deno.serve(async (req: Request) => {
     if (duplicateError) throw duplicateError;
     if (duplicate) return reply({ error: "That email is already assigned to another employee in this business." }, 409);
 
+    const redirectTo = Deno.env.get("WASHFLOW_APP_URL") || "https://washflow-web.vercel.app";
     const { data: invite, error: inviteError } = await admin.auth.admin.inviteUserByEmail(email, {
+      redirectTo,
       data: { full_name: employee.full_name, washflow_business_id: business_id, washflow_role: targetRole },
     });
     if (inviteError) {
