@@ -34,3 +34,23 @@ describe("WashFlow three-role access model", () => {
     expect(canPerformJobAction("attendant", "queued", "assign", true)).toBe(false);
   });
 });
+
+describe("role escalation and state-transition denials", () => {
+  it("does not allow an owner to manage the owner account", () => {
+    expect(canManageEmployee("owner", "owner")).toBe(false);
+  });
+  it("does not allow an attendant to invite any account", () => {
+    expect(canInviteRole("attendant", "attendant")).toBe(false);
+    expect(canInviteRole("attendant", "admin")).toBe(false);
+  });
+  it("rejects wash actions by owners and admins even when an employee is assigned", () => {
+    expect(canPerformJobAction("owner", "assigned", "start", true)).toBe(false);
+    expect(canPerformJobAction("admin", "washing", "complete", true)).toBe(false);
+  });
+  it("rejects actions from invalid job states", () => {
+    expect(canPerformJobAction("attendant", "ready", "start", true)).toBe(false);
+    expect(canPerformJobAction("attendant", "assigned", "complete", true)).toBe(false);
+    expect(canPerformJobAction("admin", "washing", "handover")).toBe(false);
+    expect(canPerformJobAction("admin", "closed", "assign")).toBe(false);
+  });
+});
