@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 type Role = "owner"|"admin"|"attendant";
-type Employee = { id:string; full_name:string; employee_no:string; profile_id:string|null };
+type Employee = { id:string; full_name:string; employee_no:string; profile_id:string|null; employment_status:string };
 type Props = { tab:string; businessId:string; branchId:string; role:Role; userId:string; employees:Employee[] };
 type Item = { id:string; name:string; unit:string; reorder_level:number };
 type Movement = { id:string; item_id:string; movement_type:string; quantity:number; unit_cost:number|null; created_at:string; reference:string|null; reason:string|null };
@@ -25,9 +25,9 @@ export default function OperationsModules({tab,businessId,branchId,role,userId,e
  const load=async()=>{
   setError("");
   const [i,m,e,a,p,j]=await Promise.all([
-   admin?supabase.from("inventory_items").select("id,name,unit,reorder_level").eq("business_id",businessId).order("name") : Promise.resolve({data:[],error:null}),
+   admin?supabase.from("inventory_items").select("id,name,unit,reorder_level").eq("business_id",businessId).is("archived_at",null).order("name") : Promise.resolve({data:[],error:null}),
    admin?supabase.from("stock_movements").select("id,item_id,movement_type,quantity,unit_cost,created_at,reference,reason").eq("business_id",businessId).eq("branch_id",branchId).order("created_at",{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
-   admin?supabase.from("expenses").select("id,category,description,amount,expense_date,payment_method").eq("business_id",businessId).eq("branch_id",branchId).order("expense_date",{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
+   admin?supabase.from("expenses").select("id,category,description,amount,expense_date,payment_method").eq("business_id",businessId).eq("branch_id",branchId).is("archived_at",null).order("expense_date",{ascending:false}).limit(300):Promise.resolve({data:[],error:null}),
    supabase.from("attendance").select("id,employee_id,clock_in,clock_out").eq("business_id",businessId).eq("branch_id",branchId).order("clock_in",{ascending:false}).limit(300),
    admin?supabase.from("payments").select("amount,status,method,created_at").eq("business_id",businessId).eq("branch_id",branchId).gte("created_at",from+"T00:00:00").lte("created_at",to+"T23:59:59"):Promise.resolve({data:[],error:null}),
    admin?supabase.from("wash_jobs").select("id,price,status,created_at").eq("business_id",businessId).eq("branch_id",branchId).gte("created_at",from+"T00:00:00").lte("created_at",to+"T23:59:59"):Promise.resolve({data:[],error:null})
