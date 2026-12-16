@@ -66,7 +66,7 @@ Deno.serve(async (req: Request) => {
         if (banError) throw banError;
       }
       const { error: employeeUpdateError } = await admin.from("employees")
-        .update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: reason.trim() }).eq("id", employee_id);
+        .update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: reason.trim(), updated_by: actorId }).eq("id", employee_id);
       if (employeeUpdateError) {
         if (employee.profile_id) await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "none" });
         throw employeeUpdateError;
@@ -74,7 +74,7 @@ Deno.serve(async (req: Request) => {
       if (employee.profile_id) {
         const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: false }).eq("id", employee.profile_id);
         if (profileUpdateError) {
-          await admin.from("employees").update({ employment_status: "active", archived_at: null, archived_by: null, archive_reason: null }).eq("id", employee_id);
+          await admin.from("employees").update({ employment_status: "active", archived_at: null, archived_by: null, archive_reason: null, updated_by: actorId }).eq("id", employee_id);
           await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "none" });
           throw profileUpdateError;
         }
@@ -93,7 +93,7 @@ Deno.serve(async (req: Request) => {
       if (employee.profile_id) {
         const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: true }).eq("id", employee.profile_id);
         if (profileUpdateError) {
-          await admin.from("employees").update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: "Reactivation rollback" }).eq("id", employee_id);
+          await admin.from("employees").update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: "Reactivation rollback", updated_by: actorId }).eq("id", employee_id);
           await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "876000h" });
           throw profileUpdateError;
         }
@@ -105,7 +105,7 @@ Deno.serve(async (req: Request) => {
       if (duplicateError) throw duplicateError;
       if (duplicate) return reply({ error: "That employee number is already assigned." }, 409);
       const { error: updateError } = await admin.from("employees").update({
-        full_name: full_name.trim(), employee_no: employee_no.trim(), phone: phone?.trim() || null,
+        full_name: full_name.trim(), employee_no: employee_no.trim(), phone: phone?.trim() || null, updated_by: actorId,
       }).eq("id", employee_id);
       if (updateError) throw updateError;
       if (employee.profile_id) {
@@ -115,7 +115,7 @@ Deno.serve(async (req: Request) => {
         if (profileError) throw profileError;
         if (role && role !== targetRole) {
           const { error: roleError } = await admin.from("business_memberships")
-            .update({ role }).eq("business_id", business_id).eq("user_id", employee.profile_id);
+            .update({ role, updated_by: actorId }).eq("business_id", business_id).eq("user_id", employee.profile_id);
           if (roleError) throw roleError;
         }
       }
