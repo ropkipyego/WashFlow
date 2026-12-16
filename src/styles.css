@@ -67,3 +67,7 @@
 .attendant-empty h2{font:800 19px Manrope;color:#294b38;margin:0 0 7px}
 .attendant-empty p{max-width:390px;color:#829087;font-size:12px;line-height:1.7;margin:0}
 @media(max-width:680px){.attendant-queue-head{align-items:flex-start}.attendant-queue-head h2{font-size:19px}.attendant-job-list{grid-template-columns:1fr}.attendant-job{padding:16px}.attendant-vehicle h3{font-size:19px}}
+
+.service-card-actions{display:flex;gap:7px;flex-wrap:wrap;margin-top:4px}
+.service-card-actions .service-edit{font-size:10px;padding:8px 10px}
+.service-card:has(small){align-content:start}
