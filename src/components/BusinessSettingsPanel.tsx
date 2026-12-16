@@ -10,9 +10,9 @@ export default function BusinessSettingsPanel({businessId,businessName,userId,ro
  const [form,setForm]=useState<Settings>(()=>defaults(businessName));
  const [loading,setLoading]=useState(true),[saving,setSaving]=useState(false),[error,setError]=useState(""),[message,setMessage]=useState(""),[missingTable,setMissingTable]=useState(false);
  const editable=role==="owner"||role==="admin";
- useEffect(()=>{let alive=true;setLoading(true);supabase.from("business_settings").select("company_name,phone,email,address,kra_pin,logo_url,receipt_prefix,receipt_footer").eq("business_id",businessId).maybeSingle().then(({data,error})=>{if(!alive)return;if(error){if(error.code==="42P01"||error.message?.includes("business_settings"))setMissingTable(true);else setError(error.message);}else if(data)setForm({...defaults(businessName),...data});setLoading(false);});return()=>{alive=false}},[businessId,businessName]);
+ useEffect(()=>{let alive=true;setLoading(true);supabase.from("business_settings").select("company_name,phone,email,address,kra_pin,logo_url,receipt_prefix,receipt_footer").eq("business_id",businessId).maybeSingle().then(({data,error})=>{if(!alive)return;if(error){if(["42P01","PGRST205","PGRST204"].includes(error.code)||error.message?.toLowerCase().includes("business_settings"))setMissingTable(true);else setError(error.message);}else if(data)setForm({...defaults(businessName),...data});setLoading(false);});return()=>{alive=false}},[businessId,businessName]);
  const update=(key:keyof Settings,value:string)=>setForm(old=>({...old,[key]:value}));
- const save=async(e:FormEvent)=>{e.preventDefault();setSaving(true);setError("");setMessage("");const {error}=await supabase.from("business_settings").upsert({business_id:businessId,...form,updated_at:new Date().toISOString(),updated_by:userId},{onConflict:"business_id"});if(error)setError(error.message);else setMessage("Company details and receipt settings saved.");setSaving(false);};
+ const save=async(e:FormEvent)=>{e.preventDefault();setSaving(true);setError("");setMessage("");try{const {error}=await supabase.from("business_settings").upsert({business_id:businessId,...form,updated_at:new Date().toISOString(),updated_by:userId},{onConflict:"business_id"});if(error)throw error;setMessage("Company details and receipt settings saved.");}catch(e:any){setError(e?.message||"Could not save company settings.");}finally{setSaving(false);}};
  const print=()=>window.print();
  return <div className="settings-workspace">
   <section className="panel company-settings-panel">
@@ -34,7 +34,7 @@ export default function BusinessSettingsPanel({businessId,businessName,userId,ro
   <section className="panel receipt-preview-panel">
    <div className="panel-head"><div><h2>Receipt preview</h2><p>Preview the layout before using it at the counter.</p></div></div>
    <div className="receipt-preview">
-    <div className="receipt-brand">{form.company_name||businessName}</div>
+    {form.logo_url&&<img className="receipt-logo" src={form.logo_url} alt="" onError={e=>{e.currentTarget.style.display="none"}}/>}<div className="receipt-brand">{form.company_name||businessName}</div>
     {form.phone&&<div>{form.phone}</div>}{form.email&&<div>{form.email}</div>}{form.address&&<div>{form.address}</div>}{form.kra_pin&&<div>KRA PIN: {form.kra_pin}</div>}
     <div className="receipt-rule"/>
     <strong>PAYMENT RECEIPT</strong><div>Receipt: {form.receipt_prefix||"WF"}-SAMPLE-0001</div><div>Date: {new Date().toLocaleString("en-KE")}</div><div>Customer: Sample customer</div><div>Vehicle: KDA 123A</div>
