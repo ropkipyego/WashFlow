@@ -35,24 +35,6 @@ Deno.serve(async (req: Request) => {
     if (actorError) throw actorError;
     if (!actor || !["owner", "admin"].includes(actor.role)) return reply({ error: "Only the owner or admin can manage employees." }, 403);
 
-    const { data: employee, error: employeeError } = await admin.from("employees")
-      .select("id,business_id,branch_id,profile_id,employee_no,full_name,phone,employment_status")
-      .eq("id", employee_id).eq("business_id", business_id).maybeSingle();
-    if (employeeError) throw employeeError;
-    if (!employee) return reply({ error: "Employee not found." }, 404);
-
-    let targetRole = "attendant";
-    if (employee.profile_id) {
-      const { data: targetMembership, error: targetMembershipError } = await admin.from("business_memberships")
-        .select("role").eq("business_id", business_id).eq("user_id", employee.profile_id).maybeSingle();
-      if (targetMembershipError) throw targetMembershipError;
-      targetRole = targetMembership?.role ?? "attendant";
-    }
-    if (targetRole === "owner") return reply({ error: "The superadmin account cannot be changed or deactivated here." }, 403);
-    if (actor.role === "admin" && targetRole !== "attendant") return reply({ error: "Admins can manage attendants only. Only the superadmin can change admin accounts." }, 403);
-    if (role === "admin" && actor.role !== "owner") return reply({ error: "Only the superadmin can promote an employee to admin." }, 403);
-    if (role && !["admin", "attendant"].includes(role)) return reply({ error: "Only admin and attendant roles are supported." }, 400);
-
     if (action === "create") {
       if (!branch_id || !full_name?.trim() || !employee_no?.trim() || !["admin", "attendant"].includes(role)) {
         return reply({ error: "Branch, full name, employee number and role are required." }, 400);
@@ -75,6 +57,26 @@ Deno.serve(async (req: Request) => {
       if (createError) throw createError;
       return reply({ ok: true, action, employee: created });
     }
+
+
+    const { data: employee, error: employeeError } = await admin.from("employees")
+      .select("id,business_id,branch_id,profile_id,employee_no,full_name,phone,employment_status,intended_role")
+      .eq("id", employee_id).eq("business_id", business_id).maybeSingle();
+    if (employeeError) throw employeeError;
+    if (!employee) return reply({ error: "Employee not found." }, 404);
+
+    let targetRole = "attendant";
+    if (employee.profile_id) {
+      const { data: targetMembership, error: targetMembershipError } = await admin.from("business_memberships")
+        .select("role").eq("business_id", business_id).eq("user_id", employee.profile_id).maybeSingle();
+      if (targetMembershipError) throw targetMembershipError;
+      targetRole = targetMembership?.role ?? "attendant";
+    }
+    if (targetRole === "owner") return reply({ error: "The superadmin account cannot be changed or deactivated here." }, 403);
+    if (actor.role === "admin" && targetRole !== "attendant") return reply({ error: "Admins can manage attendants only. Only the superadmin can change admin accounts." }, 403);
+    if (role === "admin" && actor.role !== "owner") return reply({ error: "Only the superadmin can promote an employee to admin." }, 403);
+    if (role && !["admin", "attendant"].includes(role)) return reply({ error: "Only admin and attendant roles are supported." }, 400);
+
 
     if (action === "refresh_account") {
       if (!employee.profile_id) return reply({ ok: true, account_status: "not_created" });
@@ -138,7 +140,7 @@ Deno.serve(async (req: Request) => {
       if (duplicateError) throw duplicateError;
       if (duplicate) return reply({ error: "That employee number is already assigned." }, 409);
       const { error: updateError } = await admin.from("employees").update({
-        full_name: full_name.trim(), employee_no: employee_no.trim(), phone: phone?.trim() || null, updated_by: actorId,
+        full_name: full_name.trim(), employee_no: employee_no.trim(), phone: phone?.trim() || null, intended_role: role || employee.intended_role || targetRole, updated_by: actorId,
       }).eq("id", employee_id);
       if (updateError) throw updateError;
       if (employee.profile_id) {
