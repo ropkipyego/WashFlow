@@ -26,6 +26,9 @@ const normalizePhone = (raw: string) => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let pendingPaymentId: string | null = null;
+  let providerAccepted = false;
+  let cleanupAdmin: any = null;
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -39,6 +42,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser();
     if (userError || !userData.user) return json({ error: "Your session is invalid. Sign in again." }, 401);
     const admin = createClient(supabaseUrl, secretKey, { auth: { persistSession: false } });
+    cleanupAdmin = admin;
 
     const body = await req.json();
     const jobId = String(body.job_id ?? "");
@@ -85,6 +89,7 @@ Deno.serve(async (req) => {
       phone_number: phone, provider: "safaricom_sandbox",
     }).select("id").single();
     if (insertError) throw insertError;
+    pendingPaymentId = payment.id;
 
     const baseUrl = "https://sandbox.safaricom.co.ke";
     const basic = btoa(`${consumerKey}:${consumerSecret}`);
@@ -122,6 +127,7 @@ Deno.serve(async (req) => {
       return json({ error: stkData.errorMessage ?? stkData.ResponseDescription ?? "Daraja rejected the STK request." }, 502);
     }
 
+    providerAccepted = true;
     const { error: updateError } = await admin.from("payments").update({
       checkout_request_id: stkData.CheckoutRequestID,
       merchant_request_id: stkData.MerchantRequestID,
@@ -136,6 +142,11 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("mpesa-stk error", error);
+    if (pendingPaymentId && !providerAccepted && cleanupAdmin) {
+      const description = error instanceof Error ? error.message : "STK request could not be completed.";
+      const { error: cleanupError } = await cleanupAdmin.from("payments").update({status:"failed",provider_result_description:description}).eq("id",pendingPaymentId).eq("status","pending");
+      if (cleanupError) console.error("Could not close failed STK attempt", cleanupError);
+    }
     return json({ error: error instanceof Error ? error.message : "Unable to initiate M-Pesa sandbox payment." }, 500);
   }
 });
