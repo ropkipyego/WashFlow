@@ -178,3 +178,26 @@
 .pos-job-actions{display:flex;gap:7px;flex-wrap:wrap;border-top:1px solid #edf1ed;padding-top:11px}
 .pos-job-actions .small-action{padding:8px 10px}
 @media(max-width:680px){.pos-job-grid{grid-template-columns:1fr;padding:0 12px 12px}.pos-job-card{padding:13px}.service-picker{grid-template-columns:1fr}.single-unit{display:none}}
+
+
+/* Employee account management and POS price transparency */
+.account-summary{display:grid;gap:6px;padding:15px;border:1px solid #e2ece3;border-radius:13px;background:linear-gradient(135deg,#f5faf3,#fff)}
+.account-summary strong{font:800 15px Manrope;color:#244b38}
+.account-summary small{color:#77867d;font-size:11px;overflow-wrap:anywhere}
+.selected-services-summary{display:grid;gap:9px;padding:14px 15px;border:1px solid #e3ebe4;border-radius:13px;background:#f9fcf8}
+.summary-heading,.summary-line{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.summary-heading{font-size:11px;color:#395747}
+.summary-heading span{font-size:10px;color:#7b8c80}
+.summary-line{font-size:11px;color:#607267}
+.summary-line b{font-size:12px;color:#254b38;font-variant-numeric:tabular-nums}
+.selected-services-summary>small{color:#859188;font-size:10px}
+.service-option>strong{min-width:78px;text-align:right;font-variant-numeric:tabular-nums;color:#244b38;font-size:13px}
+.service-option small{line-height:1.45}
+.staff-form{align-items:end}
+.staff-form label{min-width:150px}
+@media(max-width:720px){
+ .staff-form{grid-template-columns:1fr}
+ .staff-form label{min-width:0}
+ .service-option{align-items:flex-start}
+ .service-option>strong{min-width:70px}
+}
