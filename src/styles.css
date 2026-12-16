@@ -148,3 +148,33 @@
 .recovery-card{width:min(100%,430px);padding:clamp(26px,5vw,42px);animation:authRise .6s cubic-bezier(.2,.8,.2,1) both}
 .recovery-card .auth-note{margin:10px 0 2px;text-align:left}
 .recovery-card .auth-submit{margin-top:10px}
+
+
+/* POS service picker and wash-job cards */
+.service-picker{grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;max-height:320px}
+.service-option{min-height:82px;background:#fbfdfb;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease}
+.service-option:hover{transform:translateY(-2px);border-color:#b8d99b;box-shadow:0 8px 22px #244b3810}
+.service-option.selected{border-color:#82b95c;background:#f3faec;box-shadow:inset 0 0 0 1px #82b95c30}
+.service-option>input{flex:0 0 16px}
+.service-option>span{min-width:0}
+.service-controls{align-items:center;flex-wrap:wrap}
+.service-controls input{width:92px!important}
+.single-unit{font-size:9px;color:#6c8c5d;font-weight:700;white-space:nowrap}
+.pos-job-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:13px;padding:0 18px 18px}
+.pos-job-card{border:1px solid #e7eee8;border-radius:13px;padding:15px;background:linear-gradient(145deg,#fff,#fbfdfb);display:grid;gap:12px;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.pos-job-card:hover{transform:translateY(-2px);border-color:#c9ddc2;box-shadow:0 12px 28px #1b38240e}
+.pos-job-top,.pos-job-meta,.pos-job-footer{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.pos-job-vehicle{display:flex;align-items:center;gap:11px;min-width:0}
+.pos-job-vehicle-icon{width:42px;height:42px;display:grid;place-items:center;border-radius:12px;background:#edf6e8;color:#4e7b3b;flex:0 0 auto}
+.pos-job-vehicle h3{font:800 14px Manrope;margin:0;color:#243b31}
+.pos-job-vehicle p{font-size:10px;color:#87958d;margin:4px 0 0}
+.pos-job-services{font-size:10px;color:#687a70;line-height:1.6;min-height:30px}
+.pos-job-total{font:800 19px Manrope;color:#244b38}
+.pos-job-total small{display:block;font:500 9px 'DM Sans';color:#87958d;margin-top:3px}
+.pos-payment-state{font-size:9px;font-weight:700;border-radius:20px;padding:5px 8px;background:#f0f3f1;color:#65776e}
+.pos-payment-state.paid{background:#e8f6e9;color:#41834d}
+.pos-payment-state.pending{background:#fff3dc;color:#9a712b}
+.pos-payment-state.partial{background:#eaf2ff;color:#4d73a7}
+.pos-job-actions{display:flex;gap:7px;flex-wrap:wrap;border-top:1px solid #edf1ed;padding-top:11px}
+.pos-job-actions .small-action{padding:8px 10px}
+@media(max-width:680px){.pos-job-grid{grid-template-columns:1fr;padding:0 12px 12px}.pos-job-card{padding:13px}.service-picker{grid-template-columns:1fr}.single-unit{display:none}}
