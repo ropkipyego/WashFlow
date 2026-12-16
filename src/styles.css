@@ -135,3 +135,11 @@
 @media(max-width:820px){.auth-layout{grid-template-columns:.85fr 1.15fr}.auth-showcase{padding:28px}.showcase-copy h2{font-size:46px}.auth-panel{padding:30px}}
 @media(max-width:640px){.auth-screen-premium{padding:12px;min-height:100svh}.auth-layout{min-height:calc(100svh - 24px);grid-template-columns:1fr;border-radius:21px}.auth-showcase{display:none}.auth-panel{padding:28px 22px}.auth-mobile-brand{display:flex;align-items:center;gap:10px;margin-bottom:38px;color:#1b3e2d;font:800 18px Manrope}.auth-mobile-brand img{width:39px;height:39px;border-radius:12px}.auth-card-premium{width:100%}.auth-card-premium h1{font-size:29px}.auth-panel-footer{margin-top:35px}.auth-panel-footer span{display:none}}
 @media(prefers-reduced-motion:reduce){.auth-screen-premium *,.auth-screen-premium *:before,.auth-screen-premium *:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important;transition-duration:.01ms!important}}
+
+.password-field{position:relative;display:flex;align-items:center;width:100%}
+.auth-card-premium .password-field input{padding-right:48px}
+.password-toggle{position:absolute;right:7px;top:50%;transform:translateY(-50%);width:34px;height:34px;display:grid;place-items:center;border:0;border-radius:8px;background:transparent;color:#83938a;cursor:pointer;transition:color .18s,background .18s}
+.password-toggle:hover{color:#315e43;background:#edf5ec}
+.password-toggle:focus-visible{outline:2px solid #6da77c;outline-offset:1px}
+.auth-card .password-field input{padding-right:46px}
+.auth-card .password-field{margin:0}
