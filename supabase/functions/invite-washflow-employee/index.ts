@@ -35,7 +35,6 @@ Deno.serve(async (req: Request) => {
     if (membershipError) throw membershipError;
     if (!membership || !["owner", "admin"].includes(membership.role)) throw new Error("Only the owner or admin can invite staff");
     if (role === "admin" && membership.role !== "owner") throw new Error("Only the superadmin/owner can create another admin account.");
-    if (role === "admin" && membership.role !== "owner") throw new Error("Only the superadmin/owner can create another admin account.");
 
     const { data: branch, error: branchError } = await admin
       .from("branches").select("id").eq("id", branch_id).eq("business_id", business_id).maybeSingle();
@@ -59,12 +58,12 @@ Deno.serve(async (req: Request) => {
 
     const { error: employeeError } = await admin.from("employees").insert({
       business_id, branch_id, profile_id: invitedUserId, employee_no,
-      full_name, phone: phone || null, employment_status: "active", pay_type: "monthly", base_pay: 0,
+      full_name, phone: phone || null, employment_status: "active", pay_type: "monthly", base_pay: 0, created_by: requesterId,
     });
     if (employeeError) throw employeeError;
 
     const { error: businessMemberError } = await admin.from("business_memberships")
-      .insert({ business_id, user_id: invitedUserId, role });
+      .insert({ business_id, user_id: invitedUserId, role, created_by: requesterId });
     if (businessMemberError) throw businessMemberError;
 
     const { error: branchMemberError } = await admin.from("branch_memberships")
