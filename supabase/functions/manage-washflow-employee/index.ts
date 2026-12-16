@@ -25,9 +25,9 @@ Deno.serve(async (req: Request) => {
     if (authError || !authData.user) return reply({ error: "Invalid or expired session" }, 401);
     const actorId = authData.user.id;
     const body = await req.json();
-    const { action, business_id, employee_id, full_name, phone, employee_no, role, reason } = body;
-    if (!["update", "deactivate", "reactivate"].includes(action) || !business_id || !employee_id) {
-      return reply({ error: "A valid action, business and employee are required." }, 400);
+    const { action, business_id, branch_id, employee_id, full_name, phone, employee_no, role, reason } = body;
+    if (!business_id || !["create", "update", "deactivate", "reactivate", "refresh_account"].includes(action) || (action !== "create" && !employee_id)) {
+      return reply({ error: "A valid employee action and business are required." }, 400);
     }
 
     const { data: actor, error: actorError } = await admin.from("business_memberships")
@@ -53,6 +53,39 @@ Deno.serve(async (req: Request) => {
     if (role === "admin" && actor.role !== "owner") return reply({ error: "Only the superadmin can promote an employee to admin." }, 403);
     if (role && !["admin", "attendant"].includes(role)) return reply({ error: "Only admin and attendant roles are supported." }, 400);
 
+    if (action === "create") {
+      if (!branch_id || !full_name?.trim() || !employee_no?.trim() || !["admin", "attendant"].includes(role)) {
+        return reply({ error: "Branch, full name, employee number and role are required." }, 400);
+      }
+      if (role === "admin" && actor.role !== "owner") return reply({ error: "Only the superadmin can create an admin employee." }, 403);
+      const { data: branch, error: branchError } = await admin.from("branches").select("id")
+        .eq("id", branch_id).eq("business_id", business_id).eq("is_active", true).maybeSingle();
+      if (branchError) throw branchError;
+      if (!branch) return reply({ error: "Choose an active branch belonging to this business." }, 400);
+      const { data: duplicate, error: duplicateError } = await admin.from("employees").select("id")
+        .eq("business_id", business_id).eq("employee_no", employee_no.trim()).maybeSingle();
+      if (duplicateError) throw duplicateError;
+      if (duplicate) return reply({ error: "That employee number is already assigned." }, 409);
+      const { data: created, error: createError } = await admin.from("employees").insert({
+        business_id, branch_id, profile_id: null, employee_no: employee_no.trim(),
+        full_name: full_name.trim(), phone: phone?.trim() || null,
+        employment_status: "active", account_status: "not_created",
+        pay_type: "monthly", base_pay: 0, created_by: actorId,
+      }).select("id,full_name,employee_no,account_status").single();
+      if (createError) throw createError;
+      return reply({ ok: true, action, employee: created });
+    }
+
+    if (action === "refresh_account") {
+      if (!employee.profile_id) return reply({ ok: true, account_status: "not_created" });
+      const { data: authUser, error: authUserError } = await admin.auth.admin.getUserById(employee.profile_id);
+      if (authUserError) throw authUserError;
+      const accountStatus = authUser.user?.email_confirmed_at ? "active" : "invitation_pending";
+      const { error: statusError } = await admin.from("employees").update({ account_status: accountStatus }).eq("id", employee_id);
+      if (statusError) throw statusError;
+      return reply({ ok: true, account_status: accountStatus });
+    }
+
     if (action === "deactivate") {
       if (!reason?.trim()) return reply({ error: "A reason is required to deactivate an employee." }, 400);
       const { data: activeJobs, error: activeJobsError } = await admin.from("wash_jobs")
@@ -66,7 +99,7 @@ Deno.serve(async (req: Request) => {
         if (banError) throw banError;
       }
       const { error: employeeUpdateError } = await admin.from("employees")
-        .update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: reason.trim(), updated_by: actorId }).eq("id", employee_id);
+        .update({ employment_status: "inactive", account_status: employee.profile_id ? "disabled" : "not_created", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: reason.trim(), updated_by: actorId }).eq("id", employee_id);
       if (employeeUpdateError) {
         if (employee.profile_id) await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "none" });
         throw employeeUpdateError;
@@ -85,7 +118,7 @@ Deno.serve(async (req: Request) => {
         if (unbanError) throw unbanError;
       }
       const { error: employeeUpdateError } = await admin.from("employees")
-        .update({ employment_status: "active", archived_at: null, archived_by: null, archive_reason: null }).eq("id", employee_id);
+        .update({ employment_status: "active", account_status: employee.profile_id ? "invitation_pending" : "not_created", archived_at: null, archived_by: null, archive_reason: null }).eq("id", employee_id);
       if (employeeUpdateError) {
         if (employee.profile_id) await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "876000h" });
         throw employeeUpdateError;
