@@ -7,6 +7,14 @@ const cors = {
   "Content-Type": "application/json",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+const darajaTimestamp = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}${values.month}${values.day}${values.hour}${values.minute}${values.second}`;
+};
 const normalizePhone = (raw: string) => {
   const digits = raw.replace(/[^0-9]/g, "");
   if (/^0[17]\d{8}$/.test(digits)) return "254" + digits.slice(1);
@@ -86,7 +94,7 @@ Deno.serve(async (req) => {
     const tokenData = await tokenResponse.json();
     if (!tokenResponse.ok || !tokenData.access_token) throw new Error(tokenData.errorMessage ?? "Could not authenticate with Daraja sandbox.");
 
-    const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+    const timestamp = darajaTimestamp();
     const password = btoa(`${shortcode}${passkey}${timestamp}`);
     const callbackUrl = `${supabaseUrl}/functions/v1/mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
     const stkResponse = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
