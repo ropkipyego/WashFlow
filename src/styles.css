@@ -35,3 +35,35 @@
 
 /* WashFlow brand assets */
 .brand-icon{overflow:hidden;padding:0;background:#153b32}.brand-icon img{width:100%;height:100%;display:block}.brand-mark{overflow:hidden;padding:0;background:#153b32}.brand-mark img{width:100%;height:100%;display:block}.brand b{letter-spacing:-.5px}
+
+
+/* Attendant-first wash floor */
+.attendant-queue{display:grid;gap:16px}
+.attendant-queue-head{display:flex;align-items:flex-end;justify-content:space-between;gap:16px;padding:4px 2px}
+.attendant-queue-head h2{font:800 22px Manrope;color:#203d31;margin:7px 0 5px;letter-spacing:-.5px}
+.attendant-queue-head p{font-size:12px;color:#77877e;margin:0;line-height:1.6}
+.attendant-count{background:#e8f3e9;color:#3b7652;border-radius:30px;padding:8px 12px;font-size:10px;font-weight:800;white-space:nowrap}
+.attendant-job-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:14px}
+.attendant-job{background:#fff;border:1px solid #e4ece6;border-radius:16px;padding:18px;box-shadow:0 5px 18px #1d382508;display:grid;gap:15px;min-width:0}
+.attendant-job.is-washing{border-color:#9bc9ad;box-shadow:0 0 0 2px #d9eee0}
+.attendant-job-top{display:flex;justify-content:space-between;align-items:center}
+.attendant-job-index,.attendant-label{font-size:9px;font-weight:800;letter-spacing:1.1px;color:#829188}
+.attendant-vehicle{display:flex;align-items:center;gap:13px}
+.attendant-car-icon{width:52px;height:52px;display:grid;place-items:center;border-radius:14px;background:#edf5ed;color:#36734e;flex:0 0 auto}
+.attendant-vehicle h3{font:800 21px Manrope;letter-spacing:.3px;color:#203c31;margin:0 0 4px}
+.attendant-vehicle p{font-size:11px;color:#7b8981;margin:0;line-height:1.5}
+.attendant-vehicle p span{color:#a0aaa4}
+.attendant-services{border-top:1px solid #edf1ed;padding-top:13px;display:grid;gap:9px}
+.attendant-service-list{display:flex;flex-wrap:wrap;gap:7px}
+.attendant-service-list span{display:inline-flex;align-items:center;gap:6px;background:#f3f7f3;color:#3d5948;border:1px solid #e5eee6;border-radius:8px;padding:8px 10px;font-size:10px;font-weight:700}
+.attendant-service-list svg{color:#4d9363}
+.attendant-primary{height:48px;border:0;border-radius:10px;background:#245d43;color:#fff;display:flex;align-items:center;justify-content:center;gap:9px;font:800 13px 'DM Sans';cursor:pointer;box-shadow:0 5px 12px #245d4320}
+.attendant-primary:hover{background:#194a34}
+.attendant-primary.complete{background:#397b54}
+.attendant-primary:disabled{opacity:.55;cursor:wait}
+.attendant-done{display:flex;align-items:center;justify-content:center;gap:8px;background:#edf7ef;color:#39734c;border-radius:10px;padding:14px;font-size:11px;font-weight:800}
+.attendant-empty{display:grid;justify-items:center;text-align:center;padding:58px 22px}
+.attendant-empty-icon{width:60px;height:60px;border-radius:18px;background:#edf6ed;color:#4b855c;display:grid;place-items:center;margin-bottom:12px}
+.attendant-empty h2{font:800 19px Manrope;color:#294b38;margin:0 0 7px}
+.attendant-empty p{max-width:390px;color:#829087;font-size:12px;line-height:1.7;margin:0}
+@media(max-width:680px){.attendant-queue-head{align-items:flex-start}.attendant-queue-head h2{font-size:19px}.attendant-job-list{grid-template-columns:1fr}.attendant-job{padding:16px}.attendant-vehicle h3{font-size:19px}}
