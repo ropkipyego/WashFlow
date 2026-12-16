@@ -143,3 +143,8 @@
 .password-toggle:focus-visible{outline:2px solid #6da77c;outline-offset:1px}
 .auth-card .password-field input{padding-right:46px}
 .auth-card .password-field{margin:0}
+
+.recovery-screen{min-height:100vh;place-items:center}
+.recovery-card{width:min(100%,430px);padding:clamp(26px,5vw,42px);animation:authRise .6s cubic-bezier(.2,.8,.2,1) both}
+.recovery-card .auth-note{margin:10px 0 2px;text-align:left}
+.recovery-card .auth-submit{margin-top:10px}
