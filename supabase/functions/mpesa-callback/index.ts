@@ -3,6 +3,14 @@ import { createClient } from "npm:@supabase/supabase-js@2.57.0";
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), {
   status, headers: { "Content-Type": "application/json" },
 });
+const darajaTimestamp = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}${values.month}${values.day}${values.hour}${values.minute}${values.second}`;
+};
 Deno.serve(async (req) => {
   if (req.method !== "POST") return json({ ResultCode: 1, ResultDesc: "Method not allowed" }, 405);
   try {
@@ -24,36 +32,70 @@ Deno.serve(async (req) => {
     const secretKey = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? JSON.parse(Deno.env.get("SUPABASE_SECRET_KEYS") ?? "{}").default;
     const admin = createClient(supabaseUrl, secretKey, { auth: { persistSession: false } });
     const { data: payment, error: findError } = await admin.from("payments")
-      .select("id,business_id,branch_id,status,job_id,created_by")
+      .select("id,business_id,branch_id,status,job_id,created_by,amount,phone_number,merchant_request_id")
       .eq("checkout_request_id", callback.CheckoutRequestID).maybeSingle();
     if (findError) throw findError;
     if (!payment) {
       console.warn("Unmatched Daraja callback", callback.CheckoutRequestID);
       return json({ ResultCode: 0, ResultDesc: "Callback received; no matching payment" });
     }
-    if (payment.status === "confirmed") return json({ ResultCode: 0, ResultDesc: "Already processed" });
+    if (payment.status !== "pending") return json({ ResultCode: 0, ResultDesc: "Already processed" });
 
     const items = callback.CallbackMetadata?.Item ?? [];
     const read = (name: string) => items.find((item: any) => item.Name === name)?.Value;
-    const succeeded = Number(callback.ResultCode) === 0;
+    let succeeded = Number(callback.ResultCode) === 0;
+    let resultCode = Number(callback.ResultCode);
+    let resultDescription = String(callback.ResultDesc ?? (succeeded ? "Payment callback received" : "Payment failed"));
+    if (succeeded) {
+      const consumerKey = Deno.env.get("DARAJA_CONSUMER_KEY");
+      const consumerSecret = Deno.env.get("DARAJA_CONSUMER_SECRET");
+      const shortcode = Deno.env.get("DARAJA_SHORTCODE");
+      const passkey = Deno.env.get("DARAJA_PASSKEY");
+      if (!consumerKey || !consumerSecret || !shortcode || !passkey) throw new Error("Daraja verification secrets are not configured; payment remains pending.");
+
+      const baseUrl = "https://sandbox.safaricom.co.ke";
+      const basic = btoa(`${consumerKey}:${consumerSecret}`);
+      const tokenResponse = await fetch(`${baseUrl}/oauth/v1/generate?grant_type=client_credentials`, {
+        headers: { Authorization: `Basic ${basic}` },
+      });
+      const tokenData = await tokenResponse.json();
+      if (!tokenResponse.ok || !tokenData.access_token) throw new Error(tokenData.errorMessage ?? "Could not authenticate for STK verification.");
+
+      const timestamp = darajaTimestamp();
+      const password = btoa(`${shortcode}${passkey}${timestamp}`);
+      const queryResponse = await fetch(`${baseUrl}/mpesa/stkpushquery/v1/query`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${tokenData.access_token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ BusinessShortCode: shortcode, Password: password, Timestamp: timestamp, CheckoutRequestID: callback.CheckoutRequestID }),
+      });
+      const queryData = await queryResponse.json();
+      if (!queryResponse.ok || queryData.ResponseCode !== "0" || queryData.ResultCode === undefined) {
+        throw new Error(queryData.errorMessage ?? queryData.ResponseDescription ?? "Daraja STK Query could not verify the callback; payment remains pending.");
+      }
+      resultCode = Number(queryData.ResultCode);
+      resultDescription = String(queryData.ResultDesc ?? resultDescription);
+      succeeded = resultCode === 0;
+
+      const callbackAmount = Number(read("Amount"));
+      const callbackPhone = String(read("PhoneNumber") ?? "");
+      if (succeeded && callbackAmount !== Number(payment.amount)) throw new Error("Callback amount does not match the pending payment; payment remains pending.");
+      if (succeeded && callbackPhone && callbackPhone !== payment.phone_number) throw new Error("Callback phone number does not match the pending payment; payment remains pending.");
+      if (succeeded && payment.merchant_request_id && callback.MerchantRequestID && payment.merchant_request_id !== callback.MerchantRequestID) {
+        throw new Error("Merchant request ID mismatch; payment remains pending.");
+      }
+    }
     const receipt = succeeded ? String(read("MpesaReceiptNumber") ?? "") : null;
-    const resultDescription = String(callback.ResultDesc ?? (succeeded ? "Payment confirmed" : "Payment failed"));
     const { error: updateError } = await admin.from("payments").update({
       status: succeeded ? "confirmed" : "failed",
       received_at: succeeded ? new Date().toISOString() : null,
       mpesa_receipt_number: receipt,
       external_reference: receipt ?? callback.CheckoutRequestID,
-      provider_result_code: Number(callback.ResultCode),
+      provider_result_code: resultCode,
       provider_result_description: resultDescription,
     }).eq("id", payment.id);
     if (updateError) throw updateError;
 
-    await admin.from("audit_logs").insert({
-      business_id: payment.business_id, branch_id: payment.branch_id,
-      actor_id: payment.created_by, action: succeeded ? "mpesa_payment_confirmed" : "mpesa_payment_failed",
-      entity_type: "payment", entity_id: payment.id,
-      after_data: { result_code: Number(callback.ResultCode), receipt, checkout_request_id: callback.CheckoutRequestID, result_description: resultDescription },
-    });
+
     return json({ ResultCode: 0, ResultDesc: "Accepted" });
   } catch (error) {
     console.error("mpesa-callback error", error);

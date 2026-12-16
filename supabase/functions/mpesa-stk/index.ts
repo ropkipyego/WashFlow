@@ -7,6 +7,14 @@ const cors = {
   "Content-Type": "application/json",
 };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: cors });
+const darajaTimestamp = (date = new Date()) => {
+  const parts = new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Africa/Nairobi", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23",
+  }).formatToParts(date);
+  const values = Object.fromEntries(parts.map(part => [part.type, part.value]));
+  return `${values.year}${values.month}${values.day}${values.hour}${values.minute}${values.second}`;
+};
 const normalizePhone = (raw: string) => {
   const digits = raw.replace(/[^0-9]/g, "");
   if (/^0[17]\d{8}$/.test(digits)) return "254" + digits.slice(1);
@@ -18,6 +26,9 @@ const normalizePhone = (raw: string) => {
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors });
   if (req.method !== "POST") return json({ error: "Method not allowed" }, 405);
+  let pendingPaymentId: string | null = null;
+  let providerAccepted = false;
+  let cleanupAdmin: any = null;
 
   try {
     const authHeader = req.headers.get("Authorization");
@@ -31,6 +42,7 @@ Deno.serve(async (req) => {
     const { data: userData, error: userError } = await userClient.auth.getUser();
     if (userError || !userData.user) return json({ error: "Your session is invalid. Sign in again." }, 401);
     const admin = createClient(supabaseUrl, secretKey, { auth: { persistSession: false } });
+    cleanupAdmin = admin;
 
     const body = await req.json();
     const jobId = String(body.job_id ?? "");
@@ -48,20 +60,16 @@ Deno.serve(async (req) => {
 
     const { data: membership, error: membershipError } = await admin.from("business_memberships")
       .select("role").eq("business_id", job.business_id).eq("user_id", userData.user.id).maybeSingle();
-    if (membershipError || !membership || !["owner", "admin", "cashier"].includes(membership.role)) {
+    if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
       return json({ error: "You do not have permission to collect payment for this job." }, 403);
     }
-    if (membership.role === "cashier") {
-      const { data: branchMembership } = await admin.from("branch_memberships").select("id")
-        .eq("business_id", job.business_id).eq("branch_id", job.branch_id).eq("user_id", userData.user.id).maybeSingle();
-      if (!branchMembership) return json({ error: "You are not assigned to this branch." }, 403);
-    }
 
-    const { data: confirmedRows, error: paymentsError } = await admin.from("payments")
-      .select("amount").eq("job_id", jobId).eq("status", "confirmed");
+
+    const { data: outstandingRows, error: paymentsError } = await admin.from("payments")
+      .select("amount,status").eq("job_id", jobId).in("status", ["confirmed", "pending"]);
     if (paymentsError) throw paymentsError;
-    const collected = (confirmedRows ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
-    const outstanding = Math.max(0, Number(job.price) - collected);
+    const committed = (outstandingRows ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
+    const outstanding = Math.max(0, Number(job.price) - committed);
     if (amount > outstanding || outstanding <= 0) {
       return json({ error: outstanding <= 0 ? "This job is already fully paid." : `Amount exceeds the outstanding balance of KES ${outstanding}.` }, 409);
     }
@@ -81,6 +89,7 @@ Deno.serve(async (req) => {
       phone_number: phone, provider: "safaricom_sandbox",
     }).select("id").single();
     if (insertError) throw insertError;
+    pendingPaymentId = payment.id;
 
     const baseUrl = "https://sandbox.safaricom.co.ke";
     const basic = btoa(`${consumerKey}:${consumerSecret}`);
@@ -90,7 +99,7 @@ Deno.serve(async (req) => {
     const tokenData = await tokenResponse.json();
     if (!tokenResponse.ok || !tokenData.access_token) throw new Error(tokenData.errorMessage ?? "Could not authenticate with Daraja sandbox.");
 
-    const timestamp = new Date().toISOString().replace(/[-:TZ.]/g, "").slice(0, 14);
+    const timestamp = darajaTimestamp();
     const password = btoa(`${shortcode}${passkey}${timestamp}`);
     const callbackUrl = `${supabaseUrl}/functions/v1/mpesa-callback?token=${encodeURIComponent(callbackToken)}`;
     const stkResponse = await fetch(`${baseUrl}/mpesa/stkpush/v1/processrequest`, {
@@ -118,6 +127,7 @@ Deno.serve(async (req) => {
       return json({ error: stkData.errorMessage ?? stkData.ResponseDescription ?? "Daraja rejected the STK request." }, 502);
     }
 
+    providerAccepted = true;
     const { error: updateError } = await admin.from("payments").update({
       checkout_request_id: stkData.CheckoutRequestID,
       merchant_request_id: stkData.MerchantRequestID,
@@ -132,6 +142,11 @@ Deno.serve(async (req) => {
     });
   } catch (error) {
     console.error("mpesa-stk error", error);
+    if (pendingPaymentId && !providerAccepted && cleanupAdmin) {
+      const description = error instanceof Error ? error.message : "STK request could not be completed.";
+      const { error: cleanupError } = await cleanupAdmin.from("payments").update({status:"failed",provider_result_description:description}).eq("id",pendingPaymentId).eq("status","pending");
+      if (cleanupError) console.error("Could not close failed STK attempt", cleanupError);
+    }
     return json({ error: error instanceof Error ? error.message : "Unable to initiate M-Pesa sandbox payment." }, 500);
   }
 });
