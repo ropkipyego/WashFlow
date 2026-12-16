@@ -1,0 +1,84 @@
+
+alter table public.customers add column if not exists archived_at timestamptz;
+alter table public.customers add column if not exists archived_by uuid references public.profiles(id);
+alter table public.customers add column if not exists archive_reason text;
+alter table public.vehicles add column if not exists archived_at timestamptz;
+alter table public.vehicles add column if not exists archived_by uuid references public.profiles(id);
+alter table public.vehicles add column if not exists archive_reason text;
+alter table public.employees add column if not exists archived_at timestamptz;
+alter table public.employees add column if not exists archived_by uuid references public.profiles(id);
+alter table public.employees add column if not exists archive_reason text;
+alter table public.branches add column if not exists archived_at timestamptz;
+alter table public.branches add column if not exists archived_by uuid references public.profiles(id);
+alter table public.branches add column if not exists archive_reason text;
+alter table public.inventory_items add column if not exists archived_at timestamptz;
+alter table public.inventory_items add column if not exists archived_by uuid references public.profiles(id);
+alter table public.inventory_items add column if not exists archive_reason text;
+alter table public.expenses add column if not exists archived_at timestamptz;
+alter table public.expenses add column if not exists archived_by uuid references public.profiles(id);
+alter table public.expenses add column if not exists archive_reason text;
+alter table public.services add column if not exists archived_at timestamptz;
+alter table public.services add column if not exists archived_by uuid references public.profiles(id);
+alter table public.services add column if not exists archive_reason text;
+create or replace function private.has_role(bid uuid, roles public.app_role[]) returns boolean language sql stable security definer set search_path = '' as $$
+ select exists(select 1 from public.business_memberships m join public.profiles p on p.id=m.user_id and p.is_active=true where m.business_id=bid and m.user_id=(select auth.uid()) and m.role=any(roles));
+$$;
+revoke all on function private.has_role(uuid,public.app_role[]) from public,anon;
+grant execute on function private.has_role(uuid,public.app_role[]) to authenticated;
+create or replace function private.capture_record_audit() returns trigger language plpgsql security definer set search_path = '' as $$
+declare v_old jsonb; v_new jsonb; v_row jsonb; v_business_id uuid; v_branch_id uuid; v_entity_id uuid; v_action text; v_reason text;
+begin
+ v_old:=case when tg_op in ('UPDATE','DELETE') then to_jsonb(old) else null end;
+ v_new:=case when tg_op in ('INSERT','UPDATE') then to_jsonb(new) else null end;
+ v_row:=coalesce(v_new,v_old);
+ v_business_id:=nullif(v_row->>'business_id','')::uuid;
+ v_branch_id:=nullif(v_row->>'branch_id','')::uuid;
+ v_entity_id:=nullif(v_row->>'id','')::uuid;
+ v_action:=lower(tg_table_name)||'_'||lower(tg_op);
+ v_reason:=coalesce(v_row->>'archive_reason',v_row->>'reason',v_old->>'archive_reason',v_old->>'reason');
+ if v_business_id is not null and v_entity_id is not null then
+  insert into public.audit_logs(business_id,branch_id,actor_id,action,entity_type,entity_id,before_data,after_data,reason)
+  values(v_business_id,v_branch_id,(select auth.uid()),v_action,tg_table_name,v_entity_id,v_old,v_new,v_reason);
+ end if;
+ if tg_op='DELETE' then return old; end if;
+ return new;
+end; $$;
+revoke all on function private.capture_record_audit() from public,anon,authenticated;
+drop trigger if exists services_audit_changes on public.services;
+create trigger services_audit_changes after insert or update or delete on public.services for each row execute function private.capture_record_audit();
+drop trigger if exists customers_audit_changes on public.customers;
+create trigger customers_audit_changes after insert or update or delete on public.customers for each row execute function private.capture_record_audit();
+drop trigger if exists vehicles_audit_changes on public.vehicles;
+create trigger vehicles_audit_changes after insert or update or delete on public.vehicles for each row execute function private.capture_record_audit();
+drop trigger if exists employees_audit_changes on public.employees;
+create trigger employees_audit_changes after insert or update or delete on public.employees for each row execute function private.capture_record_audit();
+drop trigger if exists branches_audit_changes on public.branches;
+create trigger branches_audit_changes after insert or update or delete on public.branches for each row execute function private.capture_record_audit();
+drop trigger if exists inventory_items_audit_changes on public.inventory_items;
+create trigger inventory_items_audit_changes after insert or update or delete on public.inventory_items for each row execute function private.capture_record_audit();
+drop trigger if exists stock_movements_audit_changes on public.stock_movements;
+create trigger stock_movements_audit_changes after insert or update or delete on public.stock_movements for each row execute function private.capture_record_audit();
+drop trigger if exists expenses_audit_changes on public.expenses;
+create trigger expenses_audit_changes after insert or update or delete on public.expenses for each row execute function private.capture_record_audit();
+drop trigger if exists attendance_audit_changes on public.attendance;
+create trigger attendance_audit_changes after insert or update or delete on public.attendance for each row execute function private.capture_record_audit();
+drop trigger if exists payments_audit_changes on public.payments;
+create trigger payments_audit_changes after insert or update or delete on public.payments for each row execute function private.capture_record_audit();
+drop trigger if exists wash_jobs_audit_changes on public.wash_jobs;
+create trigger wash_jobs_audit_changes after insert or update or delete on public.wash_jobs for each row execute function private.capture_record_audit();
+drop trigger if exists memberships_audit_changes on public.business_memberships;
+create trigger memberships_audit_changes after insert or update or delete on public.business_memberships for each row execute function private.capture_record_audit();
+create or replace function private.prevent_ledger_hard_delete() returns trigger language plpgsql set search_path = '' as $$
+begin raise exception 'This record is part of permanent business history. Use cancellation, reversal or archive instead of hard deletion.'; end; $$;
+revoke all on function private.prevent_ledger_hard_delete() from public,anon,authenticated;
+drop trigger if exists protect_wash_jobs_delete on public.wash_jobs;
+create trigger protect_wash_jobs_delete before delete on public.wash_jobs for each row execute function private.prevent_ledger_hard_delete();
+drop trigger if exists protect_payments_delete on public.payments;
+create trigger protect_payments_delete before delete on public.payments for each row execute function private.prevent_ledger_hard_delete();
+drop trigger if exists protect_stock_movements_delete on public.stock_movements;
+create trigger protect_stock_movements_delete before delete on public.stock_movements for each row execute function private.prevent_ledger_hard_delete();
+drop trigger if exists protect_attendance_delete on public.attendance;
+create trigger protect_attendance_delete before delete on public.attendance for each row execute function private.prevent_ledger_hard_delete();
+drop trigger if exists protect_audit_logs_delete on public.audit_logs;
+create trigger protect_audit_logs_delete before delete on public.audit_logs for each row execute function private.prevent_ledger_hard_delete();
+create unique index if not exists attendance_one_open_shift_per_employee on public.attendance(employee_id) where clock_out is null;
