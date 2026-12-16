@@ -283,3 +283,13 @@
 @media(max-width:1000px){.settings-workspace{grid-template-columns:1fr}}
 @media(max-width:600px){.company-settings-form{grid-template-columns:1fr;padding:0 15px 17px}.company-settings-form label.full{grid-column:auto}.settings-actions{flex-direction:column}.settings-actions>*{width:100%;justify-content:center}}
 @media print{body *{visibility:hidden!important}.receipt-preview,.receipt-preview *{visibility:visible!important}.receipt-preview{position:absolute!important;left:0!important;top:0!important;width:80mm!important;max-width:80mm!important;margin:0!important;padding:8mm!important;border:0!important;box-shadow:none!important;border-radius:0!important}.receipt-preview-panel,.receipt-preview-panel .panel-head{display:block!important}}
+
+
+.receipt-dialog{width:min(560px,calc(100vw - 32px));max-width:560px;max-height:92dvh;overflow:auto;padding:22px;border-radius:18px}
+.receipt-print-sheet{width:min(100%,330px);margin:0 auto;padding:22px 20px;border:1px dashed #b9c9bf;border-radius:8px;background:#fff;box-shadow:0 8px 25px #193d2c0b;color:#293b32;font:11px/1.6 'DM Sans';text-align:center}
+.receipt-lines>div,.receipt-payment-line{display:flex;justify-content:space-between;gap:12px;text-align:left;margin:5px 0}
+.receipt-lines b,.receipt-payment-line b{white-space:nowrap}
+.receipt-payment-line{font-size:10px;color:#47735a}
+.receipt-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+@media(max-width:520px){.receipt-dialog{padding:15px}.receipt-dialog-actions>*{flex:1;justify-content:center}}
+@media print{body *{visibility:hidden!important}.receipt-print-sheet,.receipt-print-sheet *{visibility:visible!important}.receipt-print-sheet{position:absolute!important;left:0!important;top:0!important;width:80mm!important;max-width:80mm!important;margin:0!important;padding:8mm!important;border:0!important;box-shadow:none!important;border-radius:0!important}.receipt-backdrop{position:static!important;display:block!important;padding:0!important;background:#fff!important}.receipt-dialog{position:static!important;width:80mm!important;max-width:80mm!important;max-height:none!important;margin:0!important;padding:0!important;overflow:visible!important;box-shadow:none!important;border:0!important}.receipt-dialog .modal-head,.receipt-dialog-actions{display:none!important}}
