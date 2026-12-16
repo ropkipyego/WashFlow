@@ -215,3 +215,46 @@
 .mpesa-config-list i{width:7px;height:7px;border-radius:50%;background:#c2c9c3}
 .mpesa-config-list i.good{background:#42a36a}.mpesa-config-list i.missing{background:#d58a34}
 @media(max-width:650px){.mpesa-config-panel{grid-template-columns:1fr}.mpesa-config-panel>button{width:100%}}
+
+
+/* WashFlow interaction polish */
+.toast-success{position:fixed;right:24px;bottom:24px;z-index:1200;display:flex;align-items:center;gap:12px;min-width:min(390px,calc(100vw - 32px));max-width:440px;padding:15px 16px 19px;border:1px solid #cdebd8;border-radius:16px;background:linear-gradient(135deg,#ffffff 0%,#f1fff5 100%);box-shadow:0 18px 55px #163a2c24;color:#173d2c;font-size:13px;font-weight:650;animation:toast-in .24s ease-out both;overflow:hidden}
+.toast-check{width:30px;height:30px;flex:0 0 30px;display:grid;place-items:center;border-radius:10px;background:#d8f7e2;color:#18834b}
+.toast-copy{flex:1;line-height:1.45}
+.toast-success>button{border:0;background:transparent;color:#668276;cursor:pointer;padding:5px}
+.toast-countdown{position:absolute;bottom:0;left:0;right:0;height:4px;background:#d9eee0}
+.toast-countdown i{display:block;height:100%;width:100%;background:linear-gradient(90deg,#23a66a,#9bdc6c);transform-origin:left;animation:toast-countdown 5s linear forwards}
+@keyframes toast-countdown{to{transform:scaleX(0)}}
+@keyframes toast-in{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}
+.profile-menu-wrap{position:relative;min-width:0;flex:1}
+.profile-trigger{width:100%;display:flex;align-items:center;gap:9px;padding:4px;border:0;border-radius:12px;background:transparent;color:#dce9e4;text-align:left;cursor:pointer;min-width:0}
+.profile-trigger:hover,.profile-trigger[aria-expanded=true]{background:#21433b}
+.profile-identity{display:flex;flex-direction:column;gap:3px;min-width:0;flex:1}
+.profile-identity b{font-size:10px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:142px}
+.profile-identity small{font-size:9px;letter-spacing:1px;color:#9ab3aa}
+.profile-trigger>svg{flex:0 0 auto;color:#a9c0b6}
+.profile-menu{position:absolute;left:0;bottom:calc(100% + 12px);width:min(260px,calc(100vw - 40px));padding:9px;border:1px solid #dce8e1;border-radius:15px;background:#fff;color:#1d3830;box-shadow:0 18px 50px #0d2c2226;z-index:30}
+.profile-menu-heading{padding:10px 11px 12px;border-bottom:1px solid #edf1ee;display:flex;flex-direction:column;gap:5px;min-width:0}
+.profile-menu-heading b{font-size:11px;overflow-wrap:anywhere}
+.profile-menu-heading small{font-size:10px;color:#82938a}
+.profile-menu>button{width:100%;display:flex;align-items:center;gap:9px;margin-top:7px;padding:10px 11px;border:0;border-radius:9px;background:#fff;color:#a33b3b;font:650 11px 'DM Sans';cursor:pointer;text-align:left}
+.profile-menu>button:hover{background:#fff0f0}
+.modal-pos{width:min(1040px,calc(100vw - 48px));max-width:1040px;max-height:min(92dvh,980px);overflow:auto;padding:clamp(22px,3vw,36px);border-radius:22px;box-shadow:0 30px 100px #081e1b55}
+.modal-pos .modal-head{position:sticky;top:-1px;z-index:3;margin:-4px -4px 22px;padding:4px 4px 16px;background:#fff}
+.modal-pos .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:16px 20px}
+.modal-pos .service-picker{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.modal-pos .service-option{min-width:0;align-items:flex-start;padding:15px;border:1px solid #e7eee9;border-radius:14px;background:#fbfdfb;transition:border-color .18s,background .18s,transform .18s}
+.modal-pos .service-option:hover{border-color:#a7d9bd;transform:translateY(-1px)}
+.modal-pos .service-option.selected{border-color:#53b985;background:#f0fbf4;box-shadow:0 0 0 2px #53b98518}
+.modal-pos .selected-services-summary{border:1px solid #dcece1;border-radius:16px;background:linear-gradient(135deg,#f5fcf6,#eef8ff);padding:17px}
+.modal-pos .total-row{position:sticky;bottom:0;z-index:2;padding:16px 18px;border:1px solid #d7eadc;border-radius:14px;background:#fff;box-shadow:0 -8px 24px #153b2a0d}
+.modal-pos>button.primary{min-height:48px;font-size:13px}
+.modal-assign{width:min(620px,calc(100vw - 36px));max-width:620px;padding:clamp(22px,3vw,32px);border-radius:20px;box-shadow:0 30px 90px #081e1b55}
+.modal-assign .modal-head{margin-bottom:22px}
+.modal-assign label{margin-bottom:15px}
+.modal-assign>button.primary{min-height:46px}
+.modal-backdrop{padding:24px;backdrop-filter:blur(8px);background:#0b211dcc}
+@media(min-width:1500px){.content{max-width:1680px;padding-left:48px;padding-right:48px}.modal-pos{width:min(1160px,calc(100vw - 96px));max-width:1160px}.modal-pos .service-picker{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:900px){.modal-pos{width:min(760px,calc(100vw - 28px));max-height:94dvh;padding:20px}.modal-pos .service-picker{grid-template-columns:1fr}.modal-backdrop{padding:14px}}
+@media(max-width:600px){.toast-success{right:12px;bottom:12px;min-width:0;width:calc(100vw - 24px)}.modal-pos{width:calc(100vw - 18px);max-height:96dvh;padding:17px;border-radius:16px}.modal-pos .form-grid{grid-template-columns:1fr}.modal-pos .form-grid .full{grid-column:auto}.modal-pos .modal-head h2{font-size:19px}.modal-pos .service-option{padding:12px}.modal-assign{width:calc(100vw - 20px);padding:18px}.profile-menu{left:auto;right:0}}
+@media print{body *{visibility:hidden!important}.receipt-preview,.receipt-preview *{visibility:visible!important}.receipt-preview{position:absolute;inset:0 auto auto 0;width:80mm!important;max-width:80mm!important;padding:8mm!important;border:0!important;box-shadow:none!important;background:#fff!important;color:#000!important}}
