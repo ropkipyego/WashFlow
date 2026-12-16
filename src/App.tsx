@@ -164,3 +164,23 @@ function JobTable({jobs,role,onAction,onPay,onReceipt,onAssign,busy}:{jobs:Job[]
   </article>;
  })}</div>;
 }
+
+function ReceiptPrint({job,businessId,businessName,onClose}:{job:Job;businessId:string;businessName:string;onClose:()=>void}){
+ const [settings,setSettings]=useState<any>({company_name:businessName,receipt_prefix:"WF",receipt_footer:"Thank you for choosing us. We appreciate your business."});
+ useEffect(()=>{let alive=true;supabase.from("business_settings").select("company_name,phone,email,address,kra_pin,receipt_prefix,receipt_footer").eq("business_id",businessId).maybeSingle().then(({data})=>{if(alive&&data)setSettings((old:any)=>({...old,...data}));});return()=>{alive=false}},[businessId]);
+ const vehicle=Array.isArray(job.vehicles)?job.vehicles[0]:job.vehicles;
+ const confirmed=(job.payments||[]).filter(p=>p.status==="confirmed");
+ const totalPaid=confirmed.reduce((n,p)=>n+Number(p.amount||0),0);
+ const balance=Math.max(0,Number(job.price)-totalPaid);
+ const print=()=>window.print();
+ return <div className="modal-backdrop receipt-backdrop" onClick={onClose}><div className="modal receipt-dialog" onClick={e=>e.stopPropagation()}><div className="modal-head"><div><h2>Payment receipt</h2><p>Job #{job.job_number} · {vehicle?.registration||"Vehicle"}</p></div><button type="button" className="icon-btn" onClick={onClose}><X/></button></div><div className="receipt-print-sheet">
+  <div className="receipt-brand">{settings.company_name||businessName}</div>
+  {settings.phone&&<div>{settings.phone}</div>}{settings.email&&<div>{settings.email}</div>}{settings.address&&<div>{settings.address}</div>}{settings.kra_pin&&<div>KRA PIN: {settings.kra_pin}</div>}
+  <div className="receipt-rule"/><strong>PAYMENT RECEIPT</strong><div>Receipt: {settings.receipt_prefix||"WF"}-{String(job.job_number).padStart(5,"0")}</div><div>Date: {new Date(job.created_at).toLocaleString("en-KE")}</div><div>Vehicle: {vehicle?.registration||"—"}</div><div>Make / model: {vehicle?.make_model||"—"}</div>
+  <div className="receipt-rule"/><div className="receipt-lines">{(job.wash_job_items||[]).map((item,index)=><div key={index}><span>{item.service_name}{Number(item.quantity)>1?" × "+item.quantity:""}</span><b>{money(Number(item.line_total||0))}</b></div>)}</div>
+  <div className="receipt-rule"/><div className="receipt-total"><span>JOB TOTAL</span><b>{money(Number(job.price))}</b></div>
+  {confirmed.map((payment,index)=><div className="receipt-payment-line" key={index}><span>{String(payment.method||"").toUpperCase()} · PAID</span><b>{money(Number(payment.amount))}</b></div>)}
+  <div className="receipt-total"><span>TOTAL RECEIVED</span><b>{money(totalPaid)}</b></div>{balance>0&&<div className="receipt-total"><span>BALANCE DUE</span><b>{money(balance)}</b></div>}
+  <div className="receipt-rule"/><p>{settings.receipt_footer}</p><small>Receipt for confirmed payments only. Keep this receipt for your records.</small>
+ </div><div className="receipt-dialog-actions"><button type="button" className="secondary" onClick={onClose}>Close</button><button type="button" className="primary" onClick={print}><Printer size={15}/> Print receipt</button></div></div></div>;
+}
