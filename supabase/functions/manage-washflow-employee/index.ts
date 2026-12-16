@@ -69,7 +69,7 @@ Deno.serve(async (req: Request) => {
       const { data: created, error: createError } = await admin.from("employees").insert({
         business_id, branch_id, profile_id: null, employee_no: employee_no.trim(),
         full_name: full_name.trim(), phone: phone?.trim() || null,
-        employment_status: "active", account_status: "not_created",
+        employment_status: "active", account_status: "not_created", intended_role: role,
         pay_type: "monthly", base_pay: 0, created_by: actorId,
       }).select("id,full_name,employee_no,account_status").single();
       if (createError) throw createError;
