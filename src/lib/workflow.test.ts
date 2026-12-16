@@ -28,3 +28,40 @@ describe("WashFlow operational calculations", () => {
     })).toEqual({closedJobValue:1000,confirmedCollections:700,pendingPayments:300,operatingExpenses:200});
   });
 });
+
+describe("operational edge cases", () => {
+  it("returns zero for an empty service selection", () => {
+    expect(calculateJobTotal([])).toBe(0);
+  });
+  it("supports multiple quantities across detailing add-ons", () => {
+    expect(calculateJobTotal([
+      {unit_price:500,quantity:1},
+      {unit_price:150,quantity:2},
+      {unit_price:1500,quantity:1}
+    ])).toBe(2300);
+  });
+  it("includes positive stock adjustments and transfer receipts", () => {
+    expect(calculateStockBalance([
+      {movement_type:"opening",quantity:10},
+      {movement_type:"adjustment",quantity:2},
+      {movement_type:"transfer_in",quantity:4},
+      {movement_type:"issue",quantity:3}
+    ])).toBe(13);
+  });
+  it("does not count pending or failed payments as confirmed collections", () => {
+    expect(summarizeReport({
+      jobs:[{status:"closed",price:900},{status:"ready",price:700}],
+      payments:[
+        {status:"confirmed",amount:500},
+        {status:"pending",amount:250},
+        {status:"failed",amount:150}
+      ],
+      expenses:[{amount:100}]
+    })).toEqual({
+      closedJobValue:900,
+      confirmedCollections:500,
+      pendingPayments:250,
+      operatingExpenses:100
+    });
+  });
+});
