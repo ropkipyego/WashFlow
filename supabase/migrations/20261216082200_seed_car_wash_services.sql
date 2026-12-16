@@ -1,6 +1,6 @@
 insert into public.services(business_id,name,description,default_price,category,allow_price_override,is_active,sort_order)
-select '990c8e04-4497-452e-92d2-5b16edb25b61'::uuid,v.name,v.description,v.price,v.category,false,true,v.sort_order
-from (values
+select b.id,v.name,v.description,v.price,v.category,false,true,v.sort_order
+from public.businesses b cross join (values
  ('Basic exterior wash','Exterior body wash, rinse and dry.',300::numeric,'Exterior',10),
  ('Full wash','Exterior wash, interior vacuum and dashboard wipe.',500::numeric,'Wash packages',20),
  ('SUV / 4x4 full wash','Full exterior and interior wash for SUVs and 4x4 vehicles.',700::numeric,'Wash packages',30),
@@ -14,4 +14,5 @@ from (values
  ('Exterior detailing','Paint decontamination and exterior finish.',3000::numeric,'Detailing',110),
  ('Full vehicle detailing','Complete interior and exterior detailing package.',5000::numeric,'Detailing',120)
 ) as v(name,description,price,category,sort_order)
-where not exists(select 1 from public.services s where s.business_id='990c8e04-4497-452e-92d2-5b16edb25b61'::uuid and lower(s.name)=lower(v.name));
+where b.slug='r-wash'
+and not exists(select 1 from public.services s where s.business_id=b.id and lower(s.name)=lower(v.name));
