@@ -61,24 +61,42 @@ Deno.serve(async (req: Request) => {
       if (activeJobsError) throw activeJobsError;
       if (activeJobs?.length) return reply({ error: "Reassign this employee's active vehicles before deactivation." }, 409);
 
-      const { error: employeeUpdateError } = await admin.from("employees")
-        .update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: reason.trim() }).eq("id", employee_id);
-      if (employeeUpdateError) throw employeeUpdateError;
       if (employee.profile_id) {
-        const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: false }).eq("id", employee.profile_id);
-        if (profileUpdateError) throw profileUpdateError;
         const { error: banError } = await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "876000h" });
         if (banError) throw banError;
       }
-    } else if (action === "reactivate") {
       const { error: employeeUpdateError } = await admin.from("employees")
-        .update({ employment_status: "active", archived_at: null, archived_by: null, archive_reason: null }).eq("id", employee_id);
-      if (employeeUpdateError) throw employeeUpdateError;
+        .update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: reason.trim() }).eq("id", employee_id);
+      if (employeeUpdateError) {
+        if (employee.profile_id) await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "none" });
+        throw employeeUpdateError;
+      }
       if (employee.profile_id) {
-        const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: true }).eq("id", employee.profile_id);
-        if (profileUpdateError) throw profileUpdateError;
+        const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: false }).eq("id", employee.profile_id);
+        if (profileUpdateError) {
+          await admin.from("employees").update({ employment_status: "active", archived_at: null, archived_by: null, archive_reason: null }).eq("id", employee_id);
+          await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "none" });
+          throw profileUpdateError;
+        }
+      }
+    } else if (action === "reactivate") {
+      if (employee.profile_id) {
         const { error: unbanError } = await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "none" });
         if (unbanError) throw unbanError;
+      }
+      const { error: employeeUpdateError } = await admin.from("employees")
+        .update({ employment_status: "active", archived_at: null, archived_by: null, archive_reason: null }).eq("id", employee_id);
+      if (employeeUpdateError) {
+        if (employee.profile_id) await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "876000h" });
+        throw employeeUpdateError;
+      }
+      if (employee.profile_id) {
+        const { error: profileUpdateError } = await admin.from("profiles").update({ is_active: true }).eq("id", employee.profile_id);
+        if (profileUpdateError) {
+          await admin.from("employees").update({ employment_status: "inactive", archived_at: new Date().toISOString(), archived_by: actorId, archive_reason: "Reactivation rollback" }).eq("id", employee_id);
+          await admin.auth.admin.updateUserById(employee.profile_id, { ban_duration: "876000h" });
+          throw profileUpdateError;
+        }
       }
     } else {
       if (!full_name?.trim() || !employee_no?.trim()) return reply({ error: "Full name and employee number are required." }, 400);
