@@ -201,3 +201,17 @@
  .service-option{align-items:flex-start}
  .service-option>strong{min-width:70px}
 }
+
+
+.mpesa-config-panel{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:15px 17px;margin:14px 0;border:1px solid #e1eae2;border-radius:14px;background:linear-gradient(120deg,#f6faf4,#fff)}
+.mpesa-config-panel>div:first-child{display:grid;gap:4px}
+.mpesa-config-panel>div:first-child b{font:800 13px Manrope;color:#254a36}
+.mpesa-config-panel>div:first-child small,.mpesa-config-results>small{font-size:10px;color:#7b8980}
+.mpesa-config-results{grid-column:1/-1;display:grid;gap:9px}
+.config-good,.config-warning{font-size:11px;font-weight:800}
+.config-good{color:#32834a}.config-warning{color:#a36b20}
+.mpesa-config-list{display:flex;flex-wrap:wrap;gap:9px 16px}
+.mpesa-config-list span{display:flex;align-items:center;gap:6px;text-transform:capitalize;font-size:10px;color:#68776e}
+.mpesa-config-list i{width:7px;height:7px;border-radius:50%;background:#c2c9c3}
+.mpesa-config-list i.good{background:#42a36a}.mpesa-config-list i.missing{background:#d58a34}
+@media(max-width:650px){.mpesa-config-panel{grid-template-columns:1fr}.mpesa-config-panel>button{width:100%}}
