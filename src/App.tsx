@@ -131,12 +131,28 @@ function AttendantQueue({jobs,onAction,busy}:{jobs:Job[];onAction:(j:Job,a:strin
 }
 
 function JobTable({jobs,role,onAction,onPay,onAssign,busy}:{jobs:Job[];role:Role;onAction:(j:Job,a:string)=>void;onPay:(j:Job)=>void;onAssign:(j:Job)=>void;busy:boolean}){
- if(!jobs.length)return <div className="empty-state">No jobs found for this view.</div>;
- return <div className="table-wrap"><table><thead><tr><th>VEHICLE / JOB</th><th>SERVICES</th><th>AMOUNT</th><th>STATUS</th><th>ACTION</th></tr></thead><tbody>{jobs.map(j=>{
+ if(!jobs.length)return <div className="empty-state">No vehicles in this view yet. Register a vehicle to start a wash job.</div>;
+ return <div className="pos-job-grid">{jobs.map(j=>{
+  const vehicle=Array.isArray(j.vehicles)?j.vehicles[0]:j.vehicles;
   const confirmed=(j.payments||[]).filter(p=>p.status==="confirmed").reduce((n,p)=>n+Number(p.amount),0);
   const pendingRows=(j.payments||[]).filter(p=>p.status==="pending");
   const pending=pendingRows.reduce((n,p)=>n+Number(p.amount),0);
   const outstanding=Math.max(0,Number(j.price)-confirmed-pending);
-  return <tr key={j.id}><td><b>{(Array.isArray(j.vehicles)?j.vehicles[0]:j.vehicles)?.registration||"Vehicle"}</b><small>#{j.job_number} · {(Array.isArray(j.vehicles)?j.vehicles[0]:j.vehicles)?.make_model||"—"}</small></td><td>{(j.wash_job_items||[]).map(i=>i.service_name).join(", ")||"—"}</td><td className="money">{money(Number(j.price))}<small>{confirmed>0?"Paid "+money(confirmed):"Not paid"}{pending>0?" · Pending "+money(pending):""}</small></td><td><span className={"status "+j.status}>{statusLabel[j.status]||j.status}</span>{pendingRows.some(p=>p.method==="mpesa")&&<small className="auth-note">M-Pesa confirmation pending</small>}</td><td>{role==="attendant"?(j.status==="assigned"||j.status==="queued"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"start")}>Start</button>:j.status==="washing"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"complete")}>Complete</button>:<span className="muted">—</span>):j.status==="ready"? <>{outstanding>0?<button className="small-action" onClick={()=>onPay(j)}>Payment</button>:<span className="muted">Settled / credit</span>} <button className="small-action" disabled={busy} onClick={()=>onAction(j,"handover")}>Handover</button></>:["queued","assigned","washing"].includes(j.status)?<button className="small-action" disabled={busy} onClick={()=>onAssign(j)}>{j.attendant_employee_id?"Reassign":"Assign"}</button>:<span className="muted">—</span>}</td></tr>;
- })}</tbody></table></div>;
+  const paymentState=confirmed>=Number(j.price)?"paid":pending>0?"pending":confirmed>0?"partial":"unpaid";
+  return <article className="pos-job-card" key={j.id}>
+   <div className="pos-job-top"><span className="eyebrow">WASH JOB #{j.job_number}</span><span className={"status "+j.status}>{statusLabel[j.status]||j.status}</span></div>
+   <div className="pos-job-vehicle"><span className="pos-job-vehicle-icon"><CarFront size={22}/></span><div><h3>{vehicle?.registration||"Vehicle"}</h3><p>{[vehicle?.make_model,vehicle?.vehicle_type].filter(Boolean).join(" · ")||"Vehicle details pending"}</p></div></div>
+   <div className="pos-job-services">{(j.wash_job_items||[]).map(i=>i.service_name).join(" · ")||"No services listed"}</div>
+   <div className="pos-job-meta"><div className="pos-job-total">{money(Number(j.price))}<small>{confirmed>0?"Collected "+money(confirmed):"No confirmed collection"}{pending>0?" · Pending "+money(pending):""}</small></div><span className={"pos-payment-state "+paymentState}>{paymentState==="paid"?"PAID":paymentState==="pending"?"M-PESA PENDING":paymentState==="partial"?"PART PAID":"UNPAID"}</span></div>
+   {pendingRows.some(p=>p.method==="mpesa")&&<small className="auth-note">Waiting for Safaricom callback confirmation</small>}
+   <div className="pos-job-actions">
+    {role!=="attendant"&&outstanding>0&&<button className="small-action" disabled={busy} onClick={()=>onPay(j)}>Collect payment · {money(Math.max(0,Number(j.price)-confirmed))}</button>}
+    {role==="attendant"?(j.status==="assigned"||j.status==="queued"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"start")}>Start wash</button>:j.status==="washing"?<button className="small-action" disabled={busy} onClick={()=>onAction(j,"complete")}>Mark ready</button>:<span className="muted">Waiting for handover</span>):<>
+     {["queued","assigned","washing"].includes(j.status)&&<button className="small-action" disabled={busy} onClick={()=>onAssign(j)}>{j.attendant_employee_id?"Reassign attendant":"Assign attendant"}</button>}
+     {j.status==="ready"&&<button className="small-action" disabled={busy} onClick={()=>onAction(j,"handover")}>Confirm handover</button>}
+     {j.status==="closed"&&<span className="muted">Handover complete</span>}
+    </>}
+   </div>
+  </article>;
+ })}</div>;
 }
