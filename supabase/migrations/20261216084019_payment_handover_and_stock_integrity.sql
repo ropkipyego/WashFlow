@@ -45,9 +45,6 @@ begin
   if not found then raise exception 'Job not found'; end if;
 
   if p_action='start' then
-    if not private.has_role(j.business_id,array['attendant']::public.app_role[]) then
-      raise exception 'Only attendant accounts can start wash jobs';
-    end if;
     select id into v_employee_id from public.employees
       where profile_id=uid and business_id=j.business_id and branch_id=j.branch_id and employment_status='active'
       limit 1;
@@ -60,9 +57,6 @@ begin
     update public.wash_jobs set status=v_next,started_at=coalesce(started_at,now()) where id=j.id;
 
   elsif p_action='complete' then
-    if not private.has_role(j.business_id,array['attendant']::public.app_role[]) then
-      raise exception 'Only attendant accounts can complete wash jobs';
-    end if;
     select id into v_employee_id from public.employees
       where profile_id=uid and business_id=j.business_id and branch_id=j.branch_id and employment_status='active'
       limit 1;
