@@ -53,11 +53,11 @@ Deno.serve(async (req) => {
     }
 
 
-    const { data: confirmedRows, error: paymentsError } = await admin.from("payments")
-      .select("amount").eq("job_id", jobId).eq("status", "confirmed");
+    const { data: outstandingRows, error: paymentsError } = await admin.from("payments")
+      .select("amount,status").eq("job_id", jobId).in("status", ["confirmed", "pending"]);
     if (paymentsError) throw paymentsError;
-    const collected = (confirmedRows ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
-    const outstanding = Math.max(0, Number(job.price) - collected);
+    const committed = (outstandingRows ?? []).reduce((sum, row) => sum + Number(row.amount), 0);
+    const outstanding = Math.max(0, Number(job.price) - committed);
     if (amount > outstanding || outstanding <= 0) {
       return json({ error: outstanding <= 0 ? "This job is already fully paid." : `Amount exceeds the outstanding balance of KES ${outstanding}.` }, 409);
     }
