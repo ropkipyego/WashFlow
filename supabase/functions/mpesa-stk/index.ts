@@ -48,14 +48,10 @@ Deno.serve(async (req) => {
 
     const { data: membership, error: membershipError } = await admin.from("business_memberships")
       .select("role").eq("business_id", job.business_id).eq("user_id", userData.user.id).maybeSingle();
-    if (membershipError || !membership || !["owner", "admin", "cashier"].includes(membership.role)) {
+    if (membershipError || !membership || !["owner", "admin"].includes(membership.role)) {
       return json({ error: "You do not have permission to collect payment for this job." }, 403);
     }
-    if (membership.role === "cashier") {
-      const { data: branchMembership } = await admin.from("branch_memberships").select("id")
-        .eq("business_id", job.business_id).eq("branch_id", job.branch_id).eq("user_id", userData.user.id).maybeSingle();
-      if (!branchMembership) return json({ error: "You are not assigned to this branch." }, 403);
-    }
+
 
     const { data: confirmedRows, error: paymentsError } = await admin.from("payments")
       .select("amount").eq("job_id", jobId).eq("status", "confirmed");
