@@ -497,3 +497,7 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(prefers-reduced-motion:reduce){
  .top-action-button,.top-profile-trigger,.notification-count,.top-popover{animation:none!important;transition:none!important}
 }
+
+.notification-permission{padding:10px 5px;border-bottom:1px solid #edf1ee;display:grid;gap:8px}
+.notification-permission p{margin:0;color:#77877e;font-size:11px;line-height:1.5}
+.notification-enable{display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:34px;width:max-content;padding:0 11px;border-radius:9px;font-size:11px}
