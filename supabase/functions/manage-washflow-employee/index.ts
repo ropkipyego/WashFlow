@@ -27,6 +27,14 @@ Deno.serve(async (req: Request) => {
     const actorId = authData.user.id;
     const body = await req.json();
     const { action, business_id, branch_id, employee_id, full_name, phone, employee_no, role, reason, email, password } = body;
+    if (action === "clear_password_change") {
+      if (authData.user.app_metadata?.must_change_password !== true) return reply({ ok: true, must_change_password: false });
+      const { error: securityError } = await admin.auth.admin.updateUserById(actorId, {
+        app_metadata: { ...authData.user.app_metadata, must_change_password: false },
+      });
+      if (securityError) throw securityError;
+      return reply({ ok: true, must_change_password: false });
+    }
     if (!business_id || !["create", "create_account", "update", "deactivate", "reactivate", "refresh_account"].includes(action) || (!["create"].includes(action) && !employee_id)) {
       return reply({ error: "A valid employee action and business are required." }, 400);
     }
