@@ -68,7 +68,8 @@ Deno.serve(async (req: Request) => {
       try {
         const { data: authCreated, error: authCreateError } = await admin.auth.admin.createUser({
           email: normalizedEmail, password: String(password), email_confirm: true,
-          user_metadata: { full_name: full_name.trim(), must_change_password: true, washflow_business_id: business_id, washflow_role: role },
+          user_metadata: { full_name: full_name.trim(), washflow_business_id: business_id, washflow_role: role },
+          app_metadata: { must_change_password: true },
         });
         if (authCreateError) throw authCreateError;
         newUserId = authCreated.user.id;
@@ -140,7 +141,8 @@ Deno.serve(async (req: Request) => {
       try {
         const { data: authCreated, error: authCreateError } = await admin.auth.admin.createUser({
           email: normalizedEmail, password: String(password), email_confirm: true,
-          user_metadata: { full_name: employee.full_name, must_change_password: true, washflow_business_id: business_id, washflow_role: employee.intended_role },
+          user_metadata: { full_name: employee.full_name, washflow_business_id: business_id, washflow_role: employee.intended_role },
+          app_metadata: { must_change_password: true },
         });
         if (authCreateError) throw authCreateError;
         newUserId = authCreated.user.id;
