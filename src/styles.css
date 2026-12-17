@@ -374,3 +374,82 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 @media(max-width:900px){.content{padding:25px 20px}.modal-pos{max-height:94dvh}.settings-workspace{gap:14px}}
 @media(max-width:600px){.welcome{align-items:center}.welcome h1{font-size:21px}.pos-job-grid{grid-template-columns:1fr}.modal-pos .service-picker{grid-template-columns:1fr}.modal-pos .form-grid{grid-template-columns:1fr}.modal-pos .form-grid .full{grid-column:auto}.modal-pos .total-row{position:static}.profile-menu{bottom:calc(100% + 8px)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
+
+/* Keep workspace text and controls readable at a glance. */
+.sidebar-nav{display:grid;gap:3px}
+.app-shell .nav-item{font-size:14px}
+.app-shell .nav-caption,.app-shell .eyebrow{font-size:11px}
+.app-shell small{font-size:12px;line-height:1.5}
+.app-shell .profile-identity b{font-size:12px}
+.app-shell .profile-identity small{font-size:11px}
+.app-shell .crumb,.app-shell .today{font-size:13px}
+.app-shell .welcome h1{font-size:clamp(27px,2.4vw,34px)}
+.app-shell .welcome p,.app-shell .panel-head p{font-size:14px;line-height:1.55}
+.app-shell .primary{font-size:14px;min-height:44px}
+.app-shell .secondary,.app-shell .filter{font-size:13px;min-height:42px}
+.app-shell .icon-btn{width:44px;height:44px}
+.app-shell .metric-top{font-size:13px}
+.app-shell .metric strong{font-size:30px}
+.app-shell .panel-head h2{font-size:18px}
+.app-shell .search input{font-size:13px;min-height:40px}
+.app-shell th{font-size:11px}
+.app-shell td{font-size:13px}
+.app-shell td b{font-size:13px}
+.app-shell .status{font-size:12px}
+.app-shell .small-action{font-size:12px;min-height:38px;padding:8px 10px}
+.app-shell .modal label{font-size:13px}
+.app-shell .modal p{font-size:14px;line-height:1.55}
+.app-shell .modal input,.app-shell .modal select{font-size:14px;min-height:44px}
+.app-shell .staff-form label,.app-shell .company-settings-form label{font-size:13px}
+.app-shell .staff-form input,.app-shell .staff-form select,.app-shell .company-settings-form input,.app-shell .company-settings-form textarea{font-size:14px;min-height:44px}
+.app-shell .service-card h3{font-size:15px}
+.app-shell .service-card small,.app-shell .service-category,.app-shell .service-option small{font-size:12px}
+.app-shell .service-option b{font-size:14px}
+.app-shell .attendant-label,.app-shell .attendant-job-index{font-size:11px}
+.app-shell .attendant-vehicle p,.app-shell .attendant-service-list span{font-size:13px}
+.auth-screen-premium .showcase-brand small,.auth-screen-premium .showcase-pill,.auth-screen-premium .showcase-footer{font-size:10px}
+.auth-screen-premium .showcase-copy>p{font-size:15px}
+.auth-screen-premium .showcase-features b{font-size:13px}
+.auth-screen-premium .showcase-features small{font-size:12px}
+.auth-screen-premium .auth-card-premium>p{font-size:14px}
+.auth-screen-premium .auth-card-premium label{font-size:13px}
+.auth-screen-premium .auth-card-premium input{font-size:15px}
+.auth-screen-premium .auth-submit{font-size:14px;min-height:52px}
+.auth-screen-premium .auth-reset,.auth-screen-premium .auth-security,.auth-screen-premium .auth-note,.auth-screen-premium .auth-feedback{font-size:12px;line-height:1.6}
+.auth-screen-premium .auth-panel-footer{font-size:11px}
+
+@media(max-width:720px){
+ .sidebar{position:relative;inset:auto;transform:none;width:auto;min-height:0;display:block;padding:14px 14px 10px}
+ .brand{padding:0 4px 12px}
+ .branch-select{margin-bottom:10px}
+ .nav-caption{margin:10px 8px 7px}
+ .sidebar-nav{display:flex;flex-wrap:wrap;gap:5px}
+ .sidebar .nav-item{display:inline-flex;flex:0 0 auto;width:auto;min-height:44px;height:auto;padding:0 11px;margin:0;font-size:12px}
+ .sidebar-bottom{display:flex;margin-top:8px;padding:9px 2px 0;gap:10px}
+ .sidebar-bottom .portal-switch{font-size:12px;margin-right:0}
+ .sidebar-bottom .profile-trigger{min-height:44px}
+ .main{margin:0}
+ .topbar{height:60px;padding:0 16px}
+ .content{padding:24px 16px}
+ .welcome{align-items:flex-start;gap:14px}
+ .welcome h1{font-size:26px}
+ .welcome .primary{font-size:13px;padding:11px 12px}
+ .metrics{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ .metric{min-width:0;padding:15px;min-height:120px}
+ .metric-top{align-items:flex-start;gap:8px}
+ .panel-head{align-items:flex-start}
+ .ops-grid{grid-template-columns:minmax(0,1fr)}
+ .table-wrap{max-width:100%}
+}
+
+@media(max-width:420px){
+ .sidebar{padding-left:12px;padding-right:12px}
+ .sidebar .nav-item{padding:0 9px}
+ .sidebar-bottom{align-items:flex-start;flex-direction:column}
+ .sidebar-bottom .profile-menu-wrap{width:100%}
+ .welcome{flex-direction:column}
+ .welcome .primary{width:100%;justify-content:center}
+ .content{padding:20px 12px}
+ .metric{padding:12px}
+ .app-shell .metric-top{font-size:12px}
+}
