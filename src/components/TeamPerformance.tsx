@@ -18,9 +18,9 @@ export default function TeamPerformance({businessId,branchId,employees,from,to,s
   setLoading(true);setError("");
   try{
    const [j,e,a]=await Promise.all([
-    supabase.from("wash_jobs").select("id,job_number,status,price,created_at,started_at,completed_at,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity)").eq("business_id",businessId).eq("branch_id",branchId).gte("created_at",from+"T00:00:00+03:00").lt("created_at",to+"T23:59:59.999+03:00").order("created_at",{ascending:false}).limit(1000),
+    supabase.from("wash_jobs").select("id,job_number,status,price,created_at,started_at,completed_at,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity)").eq("business_id",businessId).order("created_at",{ascending:false}).limit(1000),
     supabase.from("job_events").select("id,job_id,actor_id,event_type,occurred_at,reason,metadata").eq("business_id",businessId).eq("branch_id",branchId).gte("occurred_at",from+"T00:00:00+03:00").lt("occurred_at",to+"T23:59:59.999+03:00").order("occurred_at",{ascending:false}).limit(2000),
-    supabase.from("job_assignments").select("job_id,employee_id,assigned_at,unassigned_at,reason").eq("business_id",businessId).eq("branch_id",branchId).gte("assigned_at",from+"T00:00:00+03:00").lt("assigned_at",to+"T23:59:59.999+03:00").order("assigned_at",{ascending:false}).limit(2000)
+    supabase.from("job_assignments").select("job_id,employee_id,assigned_at,unassigned_at,reason").eq("business_id",businessId).gte("assigned_at",from+"T00:00:00+03:00").lt("assigned_at",to+"T23:59:59.999+03:00").order("assigned_at",{ascending:false}).limit(2000)
    ]);
    if(j.error||e.error||a.error)throw j.error||e.error||a.error;
    setJobs((j.data||[]) as Job[]);setEvents((e.data||[]) as Event[]);setAssignments((a.data||[]) as Assignment[]);
@@ -37,7 +37,7 @@ export default function TeamPerformance({businessId,branchId,employees,from,to,s
   const active=jobs.filter(j=>j.attendant_employee_id===employee.id&&!["closed","cancelled","ready"].includes(j.status)).length;
   const mins=done.map(x=>x.job?.started_at&&x.job?.completed_at?(new Date(x.job.completed_at).getTime()-new Date(x.job.started_at).getTime())/60000:null).filter((x):x is number=>x!==null&&x>=0);
   return {employee,completed:done.length,assigned:assignedJobIds.size,active,avg:mins.length?mins.reduce((a,b)=>a+b,0)/mins.length:null,value:done.reduce((n,x)=>n+Number(x.job?.price||0),0)};
- }).sort((a,b)=>b.completed-a.completed||a.avg===null?1:b.avg===null?-1:(a.avg||0)-(b.avg||0)),[employees,completedRows,assignments,jobs]);
+ }).sort((a,b)=>{const count=b.completed-a.completed;if(count!==0)return count;if(a.avg===null)return 1;if(b.avg===null)return -1;return a.avg-b.avg;}),[employees,completedRows,assignments,jobs]);
  const activeJobs=jobs.filter(j=>!["closed","cancelled"].includes(j.status));
  const totalCompleted=completedEvents.length;
  const attributed=completedRows.filter(x=>x.employee).length;
