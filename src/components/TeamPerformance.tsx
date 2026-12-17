@@ -3,7 +3,7 @@ import { supabase } from "../lib/supabase";
 
 type Employee = { id:string; full_name:string; employee_no:string; profile_id:string|null; employment_status:string };
 type Props = { businessId:string; branchId:string; employees:Employee[]; from:string; to:string; setFrom:(v:string)=>void; setTo:(v:string)=>void };
-type Job = { id:string; job_number:number; status:string; price:number; created_at:string; started_at:string|null; completed_at:string|null; vehicles:{registration:string;make_model:string|null;vehicle_type:string}|{registration:string;make_model:string|null;vehicle_type:string}[]|null; wash_job_items:{service_name:string;quantity:number}[] };
+type Job = { id:string; job_number:number; status:string; price:number; attendant_employee_id:string|null; created_at:string; started_at:string|null; completed_at:string|null; vehicles:{registration:string;make_model:string|null;vehicle_type:string}|{registration:string;make_model:string|null;vehicle_type:string}[]|null; wash_job_items:{service_name:string;quantity:number}[] };
 type Event = { id:string; job_id:string; actor_id:string|null; event_type:string; occurred_at:string; reason:string|null; metadata:Record<string,unknown>|null };
 type Assignment = { job_id:string; employee_id:string; assigned_at:string; unassigned_at:string|null; reason:string|null };
 
@@ -18,7 +18,7 @@ export default function TeamPerformance({businessId,branchId,employees,from,to,s
   setLoading(true);setError("");
   try{
    const [j,e,a]=await Promise.all([
-    supabase.from("wash_jobs").select("id,job_number,status,price,created_at,started_at,completed_at,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity)").eq("business_id",businessId).eq("branch_id",branchId).order("created_at",{ascending:false}).limit(1000),
+    supabase.from("wash_jobs").select("id,job_number,status,price,attendant_employee_id,created_at,started_at,completed_at,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity)").eq("business_id",businessId).eq("branch_id",branchId).order("created_at",{ascending:false}).limit(1000),
     supabase.from("job_events").select("id,job_id,actor_id,event_type,occurred_at,reason,metadata").eq("business_id",businessId).eq("branch_id",branchId).gte("occurred_at",from+"T00:00:00+03:00").lt("occurred_at",to+"T23:59:59.999+03:00").order("occurred_at",{ascending:false}).limit(2000),
     supabase.from("job_assignments").select("job_id,employee_id,assigned_at,unassigned_at,reason").eq("business_id",businessId).gte("assigned_at",from+"T00:00:00+03:00").lt("assigned_at",to+"T23:59:59.999+03:00").order("assigned_at",{ascending:false}).limit(2000)
    ]);
