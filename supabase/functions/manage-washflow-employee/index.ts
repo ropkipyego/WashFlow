@@ -85,14 +85,11 @@ Deno.serve(async (req: Request) => {
           id: newUserId, full_name: full_name.trim(), phone: phone?.trim() || null,
         }, { onConflict: "id" });
         if (profileError) throw profileError;
-        const { error: memberError } = await admin.from("business_memberships").insert({
-          business_id, user_id: newUserId, role, created_by: actorId,
+        const { error: provisionError } = await admin.rpc("provision_employee_memberships", {
+          p_actor_id: actorId, p_business_id: business_id, p_branch_id: branch_id,
+          p_user_id: newUserId, p_role: role,
         });
-        if (memberError) throw memberError;
-        const { error: branchMemberError } = await admin.from("branch_memberships").insert({
-          business_id, branch_id, user_id: newUserId,
-        });
-        if (branchMemberError) throw branchMemberError;
+        if (provisionError) throw provisionError;
         if (role === "attendant") {
           const defaultPinHash = await bcrypt.hash("000000", 12);
           const { error: pinError } = await admin.from("employee_pos_pins").insert({
@@ -156,10 +153,11 @@ Deno.serve(async (req: Request) => {
         newUserId = authCreated.user.id;
         const { error: profileError } = await admin.from("profiles").upsert({ id: newUserId, full_name: employee.full_name, phone: employee.phone || null }, { onConflict: "id" });
         if (profileError) throw profileError;
-        const { error: memberError } = await admin.from("business_memberships").insert({ business_id, user_id: newUserId, role: employee.intended_role, created_by: actorId });
-        if (memberError) throw memberError;
-        const { error: branchError } = await admin.from("branch_memberships").insert({ business_id, branch_id: employee.branch_id, user_id: newUserId });
-        if (branchError) throw branchError;
+        const { error: provisionError } = await admin.rpc("provision_employee_memberships", {
+          p_actor_id: actorId, p_business_id: business_id, p_branch_id: employee.branch_id,
+          p_user_id: newUserId, p_role: employee.intended_role,
+        });
+        if (provisionError) throw provisionError;
         if (employee.intended_role === "attendant") {
           const defaultPinHash = await bcrypt.hash("000000", 12);
           const { error: pinError } = await admin.from("employee_pos_pins").insert({ employee_id, pin_hash: defaultPinHash, pin_set_at: new Date().toISOString(), failed_attempts: 0, locked_until: null, must_change_pin: true });
