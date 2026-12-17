@@ -18,7 +18,7 @@ export default function TeamPerformance({businessId,branchId,employees,from,to,s
   setLoading(true);setError("");
   try{
    const [j,e,a]=await Promise.all([
-    supabase.from("wash_jobs").select("id,job_number,status,price,created_at,started_at,completed_at,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity)").eq("business_id",businessId).order("created_at",{ascending:false}).limit(1000),
+    supabase.from("wash_jobs").select("id,job_number,status,price,created_at,started_at,completed_at,vehicles(registration,make_model,vehicle_type),wash_job_items(service_name,quantity)").eq("business_id",businessId).eq("branch_id",branchId).order("created_at",{ascending:false}).limit(1000),
     supabase.from("job_events").select("id,job_id,actor_id,event_type,occurred_at,reason,metadata").eq("business_id",businessId).eq("branch_id",branchId).gte("occurred_at",from+"T00:00:00+03:00").lt("occurred_at",to+"T23:59:59.999+03:00").order("occurred_at",{ascending:false}).limit(2000),
     supabase.from("job_assignments").select("job_id,employee_id,assigned_at,unassigned_at,reason").eq("business_id",businessId).gte("assigned_at",from+"T00:00:00+03:00").lt("assigned_at",to+"T23:59:59.999+03:00").order("assigned_at",{ascending:false}).limit(2000)
    ]);
@@ -31,19 +31,20 @@ export default function TeamPerformance({businessId,branchId,employees,from,to,s
  const completedEvents=useMemo(()=>events.filter(e=>e.event_type==="complete"),[events]);
  const actorEmployee=(actorId:string|null)=>employees.find(e=>e.profile_id===actorId);
  const completedRows=useMemo(()=>completedEvents.map(event=>({event,job:jobs.find(j=>j.id===event.job_id)||null,employee:actorEmployee(event.actor_id)})).filter(x=>x.job).sort((a,b)=>b.event.occurred_at.localeCompare(a.event.occurred_at)),[completedEvents,jobs,employees]);
+ const visibleAssignments=useMemo(()=>assignments.filter(a=>jobs.some(j=>j.id===a.job_id)),[assignments,jobs]);
  const teamStats=useMemo(()=>employees.filter(e=>e.employment_status==="active").map(employee=>{
   const done=completedRows.filter(x=>x.employee?.id===employee.id);
-  const assignedJobIds=new Set(assignments.filter(a=>a.employee_id===employee.id).map(a=>a.job_id));
+  const assignedJobIds=new Set(visibleAssignments.filter(a=>a.employee_id===employee.id).map(a=>a.job_id));
   const active=jobs.filter(j=>j.attendant_employee_id===employee.id&&!["closed","cancelled","ready"].includes(j.status)).length;
   const mins=done.map(x=>x.job?.started_at&&x.job?.completed_at?(new Date(x.job.completed_at).getTime()-new Date(x.job.started_at).getTime())/60000:null).filter((x):x is number=>x!==null&&x>=0);
   return {employee,completed:done.length,assigned:assignedJobIds.size,active,avg:mins.length?mins.reduce((a,b)=>a+b,0)/mins.length:null,value:done.reduce((n,x)=>n+Number(x.job?.price||0),0)};
- }).sort((a,b)=>{const count=b.completed-a.completed;if(count!==0)return count;if(a.avg===null)return 1;if(b.avg===null)return -1;return a.avg-b.avg;}),[employees,completedRows,assignments,jobs]);
+ }).sort((a,b)=>{const count=b.completed-a.completed;if(count!==0)return count;if(a.avg===null)return 1;if(b.avg===null)return -1;return a.avg-b.avg;}),[employees,completedRows,visibleAssignments,jobs]);
  const activeJobs=jobs.filter(j=>!["closed","cancelled"].includes(j.status));
  const totalCompleted=completedEvents.length;
  const attributed=completedRows.filter(x=>x.employee).length;
  return <div className="ops-grid">
   <section className="panel">
-   <div className="panel-head"><div><h2>Daily team performance</h2><p>Completion credit comes from the staff account that actually marked each vehicle ready.</p></div><button type="button" className="secondary" onClick={()=>void load()} disabled={loading}>Refresh</button></div>
+   <div className="panel-head"><div><h2>Daily team performance</h2><p>Completion credit comes from the staff account that actually marked each vehicle ready.</p></div><div className="panel-tools"><button type="button" className="secondary" onClick={()=>{const d=new Date().toLocaleDateString("en-CA",{timeZone:"Africa/Nairobi"});setFrom(d);setTo(d)}}>Today</button><button type="button" className="secondary" onClick={()=>void load()} disabled={loading}>Refresh</button></div></div>
    <div className="staff-form"><label>From<input type="date" value={from} onChange={e=>setFrom(e.target.value)}/></label><label>To<input type="date" value={to} min={from} onChange={e=>setTo(e.target.value)}/></label></div>
    {error&&<p className="error">{error}</p>}
    <div className="metrics">
@@ -60,8 +61,8 @@ export default function TeamPerformance({businessId,branchId,employees,from,to,s
    {loading?<div className="empty-state">Loading completed vehicles…</div>:<div className="table-wrap"><table><thead><tr><th>COMPLETED</th><th>VEHICLE</th><th>JOB</th><th>COMPLETED BY</th><th>SERVICES</th><th>WASH TIME</th></tr></thead><tbody>{completedRows.map(({event,job,employee})=>{const vehicle=Array.isArray(job?.vehicles)?job.vehicles[0]:job?.vehicles;const duration=job?.started_at&&job?.completed_at?(new Date(job.completed_at).getTime()-new Date(job.started_at).getTime())/60000:null;return <tr key={event.id}><td>{fmtTime(event.occurred_at)}</td><td><b>{vehicle?.registration||"Vehicle"}</b><small>{vehicle?.make_model||vehicle?.vehicle_type||""}</small></td><td>#{job?.job_number}</td><td><b>{employee?.full_name||"Unattributed"}</b><small>{employee?.employee_no||"No employee match"}</small></td><td>{(job?.wash_job_items||[]).map(x=>x.service_name).join(", ")||"—"}</td><td>{fmtDuration(duration)}</td></tr>})}</tbody></table>{!completedRows.length&&<div className="empty-state">No completion events in this date range. Completed cars will appear here as attendants finish jobs.</div>}</div>}
   </section>
   <section className="panel">
-   <div className="panel-head"><div><h2>Assignment & handover history</h2><p>See allocation changes instead of losing the original assignment.</p></div><strong>{assignments.length} assignments</strong></div>
-   <div className="table-wrap"><table><thead><tr><th>ASSIGNED</th><th>VEHICLE / JOB</th><th>ATTENDANT</th><th>UNASSIGNED</th><th>REASON</th></tr></thead><tbody>{assignments.map((a,i)=>{const employee=employees.find(x=>x.id===a.employee_id);const job=jobs.find(x=>x.id===a.job_id);const vehicle=Array.isArray(job?.vehicles)?job.vehicles[0]:job?.vehicles;return <tr key={a.job_id+"-"+a.assigned_at+"-"+i}><td>{fmtTime(a.assigned_at)}</td><td><b>{vehicle?.registration||"Vehicle"}</b><small>#{job?.job_number||"—"}</small></td><td>{employee?.full_name||"Unknown employee"}</td><td>{a.unassigned_at?fmtTime(a.unassigned_at):"Current"}</td><td>{a.reason||"—"}</td></tr>})}</tbody></table>{!assignments.length&&<div className="empty-state">No assignment changes recorded in this date range.</div>}</div>
+   <div className="panel-head"><div><h2>Assignment & handover history</h2><p>See allocation changes instead of losing the original assignment.</p></div><strong>{visibleAssignments.length} assignments</strong></div>
+   <div className="table-wrap"><table><thead><tr><th>ASSIGNED</th><th>VEHICLE / JOB</th><th>ATTENDANT</th><th>UNASSIGNED</th><th>REASON</th></tr></thead><tbody>{visibleAssignments.map((a,i)=>{const employee=employees.find(x=>x.id===a.employee_id);const job=jobs.find(x=>x.id===a.job_id);const vehicle=Array.isArray(job?.vehicles)?job.vehicles[0]:job?.vehicles;return <tr key={a.job_id+"-"+a.assigned_at+"-"+i}><td>{fmtTime(a.assigned_at)}</td><td><b>{vehicle?.registration||"Vehicle"}</b><small>#{job?.job_number||"—"}</small></td><td>{employee?.full_name||"Unknown employee"}</td><td>{a.unassigned_at?fmtTime(a.unassigned_at):"Current"}</td><td>{a.reason||"—"}</td></tr>})}</tbody></table>{!visibleAssignments.length&&<div className="empty-state">No assignment changes recorded in this date range.</div>}</div>
   </section>
  </div>;
 }
