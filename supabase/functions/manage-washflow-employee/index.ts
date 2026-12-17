@@ -48,7 +48,7 @@ Deno.serve(async (req: Request) => {
       if (!branch_id || !full_name?.trim() || !employee_no?.trim() || !["admin", "attendant"].includes(role) || !email?.trim() || !password) {
         return reply({ error: "Branch, full name, employee number, role, login email and temporary password are required." }, 400);
       }
-      if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(email).trim()) || String(password).length < 10) {
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim()) || String(password).length < 10) {
         return reply({ error: "Enter a valid employee email and a temporary password of at least 10 characters." }, 400);
       }
       if (role === "admin" && actor.role !== "owner") return reply({ error: "Only the superadmin can create an admin employee." }, 403);
@@ -134,7 +134,7 @@ Deno.serve(async (req: Request) => {
 
 
     if (action === "create_account") {
-      if (!email?.trim() || !password || !/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(String(email).trim()) || String(password).length < 10) {
+      if (!email?.trim() || !password || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(email).trim()) || String(password).length < 10) {
         return reply({ error: "Enter a valid login email and a temporary password of at least 10 characters." }, 400);
       }
       if (employee.profile_id) return reply({ error: "This employee already has a login account." }, 409);
